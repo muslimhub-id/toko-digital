@@ -46,3 +46,13 @@ VERSI 4
 VERSI 5
 - Status produk: ada, laris, atau habis.
 - Bagikan toko baru berguna setelah toko online (link localhost tidak bisa dibuka orang lain).
+
+VERSI 6 - TOMBOL SIMPAN
+- Buat token khusus: GitHub > Settings > Developer settings >
+  Personal access tokens > Fine-grained tokens > Generate new token.
+  Repository access: Only select repositories > toko-digital.
+  Permissions > Repository permissions > Contents: Read and write.
+- Buka admin.html, ubah data, tempel token, tekan Simpan.
+- Simpan mengubah repo di GitHub, bukan file di HP.
+  Sebelum push dari Termux, jalankan: git pull
+- Jangan berikan token ke orang lain.
