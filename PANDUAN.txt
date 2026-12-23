@@ -1,0 +1,48 @@
+TOKO DIGITAL - PANDUAN
+
+1. Coba di Termux
+   mkdir -p ~/toko-digital
+   unzip -o ~/storage/downloads/toko-digital.zip -d ~/toko-digital
+   cd ~/toko-digital
+   python -m http.server 8080
+   Buka http://localhost:8080
+   (kalau python belum ada: pkg install python)
+
+2. Ganti nama toko, nomor WA, warna: config.js
+3. Ganti produk: produk.csv (status: ada / habis)
+
+4. Pakai Google Sheets (opsional)
+   Baris pertama: kategori,nama,harga,tujuan,status (tiap judul satu kolom)
+   File > Bagikan > Publikasikan ke web > pilih sheet > CSV
+   Tempel link-nya ke sheetCSV di config.js
+   Perubahan bisa butuh beberapa menit untuk muncul.
+   Siapa pun yang punya link bisa membaca sheet itu,
+   jadi jangan simpan harga modal atau data pelanggan di sana.
+
+5. Online gratis: unggah semua file ke GitHub Pages atau Netlify.
+6. QR: buka qr.html, tempel link toko, cetak.
+
+Harga di produk.csv hanya contoh.
+
+VERSI 2
+- Cara bayar: ubah daftar "pembayaran" di config.js.
+- QRIS: simpan gambar sebagai qris.png di folder toko, lalu isi gambar: "qris.png".
+- Saat update, simpan dulu config.js dan produk.csv milikmu supaya tidak tertimpa.
+
+VERSI 3
+- Buka admin.html untuk mengubah toko dan produk tanpa edit kode.
+- Tekan unduh, lalu salin config.js dan produk.csv ke folder toko (timpa yang lama):
+  cp ~/storage/downloads/config.js ~/storage/downloads/produk.csv ~/toko-digital/
+  Kalau nama unduhan jadi "config (1).js", ganti dulu namanya.
+- Untuk toko online, unggah ulang kedua file itu ke hosting.
+- admin.html tidak bisa mengubah toko online secara langsung.
+- Kalau sheetCSV diisi, produk diambil dari Sheets, bukan produk.csv.
+
+VERSI 4
+- Promo, jam buka, dan jam tutup diisi lewat admin.html.
+- Riwayat tersimpan di HP pembeli, berisi pesanan yang dibawa ke WhatsApp
+  (belum tentu sudah dikirim atau dibayar).
+
+VERSI 5
+- Status produk: ada, laris, atau habis.
+- Bagikan toko baru berguna setelah toko online (link localhost tidak bisa dibuka orang lain).

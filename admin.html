@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pengaturan Toko</title>
+<link rel="stylesheet" href="style.css">
+<style>main{padding-top:12px}label{display:block}input{width:100%;font:inherit;padding:10px;border:1px solid #d4d4d8;border-radius:8px;margin-top:4px}.kartu{display:block}.kartu>*{margin-bottom:6px}input[type=color]{height:48px;padding:4px}</style>
+</head>
+<body>
+<header><h1>Pengaturan Toko</h1></header>
+<main>
+  <label>Nama toko<input id="namaToko"></label>
+  <label>Slogan<input id="slogan"></label>
+  <label>Nomor WA (contoh 62812...)<input id="nomorWA" inputmode="numeric"></label>
+  <label>Warna<input id="warna" type="color"></label>
+  <label>Teks promo (boleh kosong)<input id="promo"></label>
+  <label>Jam buka<input id="jamBuka" type="time"></label>
+  <label>Jam tutup<input id="jamTutup" type="time"></label>
+  <h2>Produk</h2>
+  <div id="daftar"></div>
+  <button id="tambah" class="polos">+ Tambah produk</button>
+  <button id="unduhConfig">Unduh config.js</button>
+  <button id="unduhProduk">Unduh produk.csv</button>
+</main>
+<script src="config.js"></script>
+<script src="csv.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const kolom = ["kategori", "nama", "harga", "tujuan", "status"];
+const bidang = ["namaToko", "slogan", "nomorWA", "warna", "promo", "jamBuka", "jamTutup"];
+let produk = [];
+bidang.forEach((k) => ($(k).value = CONFIG[k] || ""));
+
+function tampil() {
+  $("daftar").replaceChildren(...produk.map((p, i) => {
+    const d = document.createElement("div");
+    d.className = "kartu";
+    d.style.marginBottom = "10px";
+    kolom.forEach((k) => {
+      const e = document.createElement("input");
+      e.placeholder = k === "status" ? "status: ada / laris / habis" : k;
+      e.value = p[k] ?? "";
+      e.oninput = () => (p[k] = e.value);
+      d.append(e);
+    });
+    const h = document.createElement("button");
+    h.textContent = "Hapus";
+    h.className = "polos";
+    h.onclick = () => { produk.splice(i, 1); tampil(); };
+    d.append(h);
+    return d;
+  }));
+}
+
+function unduh(nama, isi) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([isi], { type: "text/plain" }));
+  a.download = nama;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+$("tambah").onclick = () => { produk.push({ status: "ada" }); tampil(); };
+$("unduhConfig").onclick = () => {
+  const baru = { ...CONFIG };
+  bidang.forEach((k) => (baru[k] = $(k).value.trim()));
+  baru.nomorWA = baru.nomorWA.replace(/\D/g, "").replace(/^0/, "62");
+  unduh("config.js", "const CONFIG = " + JSON.stringify(baru, null, 2) + ";\n");
+};
+$("unduhProduk").onclick = () => {
+  const aman = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+  const baris = produk.filter((p) => p.nama && p.harga).map((p) => kolom.map((k) => aman(p[k])).join(","));
+  unduh("produk.csv", [kolom.join(","), ...baris].join("\n") + "\n");
+};
+
+fetch("produk.csv", { cache: "no-store" })
+  .then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
+  .then((t) => { produk = bacaCSV(t); tampil(); })
+  .catch(() => alert("produk.csv gagal dimuat."));
+</script>
+</body>
+</html>

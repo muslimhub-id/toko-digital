@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="id">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Buat QR</title>
+<style>body{font-family:system-ui;text-align:center;padding:20px}input,button{font:inherit;padding:10px;width:100%;max-width:400px;margin:4px}#qr img,#qr canvas{margin:20px auto}@media print{.no{display:none}}</style></head>
+<body>
+<h2>Scan untuk lihat harga</h2>
+<div class="no"><input id="url" placeholder="Tempel link toko, contoh https://..."><button id="go">Buat QR</button></div>
+<div id="qr"></div>
+<button class="no" onclick="print()">Cetak</button>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+document.getElementById("go").onclick = () => {
+  const u = document.getElementById("url").value.trim();
+  if (!u) return;
+  const box = document.getElementById("qr");
+  box.innerHTML = "";
+  new QRCode(box, { text: u, width: 260, height: 260 });
+};
+</script>
+</body></html>
