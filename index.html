@@ -4,49 +4,54 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Toko</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
-<header><div class="atas">
+<header><div class="wadah atas">
   <div><h1 id="nama"></h1><p id="slogan"></p><span id="status" hidden></span></div>
-  <div><button id="tema" class="ikon" aria-label="Ganti tema">🌓</button> <button id="riwayat" class="ikon">Riwayat</button></div>
+  <button id="tema" class="kaca" aria-label="Ganti tema">🌓</button>
 </div></header>
-<div id="promo" hidden></div>
-<input id="cari" type="search" placeholder="Cari produk..." aria-label="Cari produk">
-<nav id="kategori"></nav>
-<div class="alatbar">
-  <select id="urut" aria-label="Urutkan">
-    <option value="">Urutan biasa</option><option value="murah">Termurah</option><option value="mahal">Termahal</option>
-  </select>
-</div>
-<main id="produk"><p>Memuat produk...</p></main>
-<section class="bantuan">
-  <details><summary>Cara pesan</summary>
-    <ol><li>Pilih produk.</li><li>Isi nomor atau ID tujuan.</li><li>Pilih cara bayar, lalu kirim lewat WhatsApp.</li><li>Tunggu balasan penjual.</li></ol>
-  </details>
-  <button id="chat" class="polos">Chat admin</button>
-  <button id="bagikan" class="polos">Bagikan toko</button>
-</section>
+<main>
+  <div id="beranda">
+    <input id="cari" class="cari" type="search" placeholder="Cari pulsa, voucher..." aria-label="Cari produk">
+    <div id="promo" hidden></div>
+    <div id="kategori" class="chip"></div>
+    <div class="alatbar"><span id="jumlah"></span>
+      <select id="urut" aria-label="Urutkan"><option value="">Urutan biasa</option><option value="murah">Termurah</option><option value="mahal">Termahal</option></select>
+    </div>
+    <div id="produk" class="grid"><p>Memuat produk...</p></div>
+  </div>
+  <div id="riwayat" hidden><h2 style="margin-top:20px">Riwayat pesanan</h2><div id="isiLama"></div></div>
+  <div id="bantuan" hidden>
+    <h2 style="margin-top:20px">Bantuan</h2>
+    <details open><summary>Cara pesan</summary><ol><li>Pilih produk.</li><li>Isi nomor atau ID tujuan.</li><li>Pilih cara bayar, lalu kirim lewat WhatsApp.</li><li>Tunggu balasan penjual.</li></ol></details>
+    <details><summary>Kapan pesanan diproses?</summary><p>Setelah penjual mengecek pembayaran, pada jam buka toko.</p></details>
+    <details><summary>Salah isi nomor?</summary><p>Segera chat admin sebelum pesanan diproses.</p></details>
+    <div class="kotak"><button id="chat">Chat admin</button><button id="bagikan" class="polos">Bagikan toko</button></div>
+  </div>
+</main>
 <button id="buka" hidden></button>
+<nav class="menu">
+  <button data-hal="beranda"><b>🏠</b>Beranda</button>
+  <button data-hal="favorit"><b>⭐</b>Favorit</button>
+  <button data-hal="riwayat"><b>🧾</b>Riwayat</button>
+  <button data-hal="bantuan"><b>💬</b>Bantuan</button>
+</nav>
 <dialog id="keranjang">
   <h2>Pesanan kamu</h2>
   <div id="isi"></div>
+  <div id="boksKupon" class="sebaris"><input id="kupon" placeholder="Kode promo" aria-label="Kode promo"><button id="pakai" class="polos">Pakai</button></div>
   <p id="total"></p>
-  <label for="bayar">Cara bayar</label>
-  <select id="bayar"></select>
+  <label>Cara bayar<select id="bayar"></select></label>
   <p id="infoBayar"></p>
   <button id="salin" class="polos">Salin info bayar</button>
   <img id="qris" alt="Kode QRIS" hidden>
+  <label>Catatan (opsional)<input id="catatan"></label>
   <button id="kirim">Pesan lewat WhatsApp</button>
   <button id="tutup" class="polos">Tutup</button>
 </dialog>
-<dialog id="lama">
-  <h2>Riwayat pesanan</h2>
-  <div id="isiLama"></div>
-  <button id="tutupLama" class="polos">Tutup</button>
-</dialog>
 <script src="config.js"></script>
 <script src="csv.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

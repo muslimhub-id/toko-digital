@@ -4,29 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pengaturan Toko</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=8">
 <style>
-body{padding-bottom:110px}
-main{padding:12px 16px;display:grid;gap:12px}
-section,details.item{background:var(--kartu);border:1px solid var(--garis);border-radius:16px;padding:14px}
-h2{margin:0 0 10px;font-size:1.1rem}
-label{display:block;margin-bottom:10px;font-size:.9rem;color:var(--redup)}
-label input,label select{display:block;width:100%;margin-top:4px;color:var(--teks);font:inherit}
-input[type=color]{height:48px;padding:4px}
+body{padding-bottom:130px}header{padding-bottom:22px}
+main{padding:0 16px}section{margin-bottom:12px}
 .dua{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-details.item{padding:12px;margin-bottom:8px;background:var(--bg)}
-summary{font-weight:600;cursor:pointer}details.item>label:first-of-type{margin-top:12px}
+details.item{background:var(--bg)}details.item>label:first-of-type{margin-top:12px}
+details.item>button{margin:0 8px 0 0}
+.angka{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.angka div{background:var(--kartu);border:1px solid var(--garis);border-radius:16px;padding:10px;text-align:center;font-size:.8rem;color:var(--redup)}
+.angka b{display:block;font-size:1.3rem;color:var(--teks)}
 .bawah{position:fixed;left:0;right:0;bottom:0;background:var(--kartu);border-top:1px solid var(--garis);padding:12px 16px}
 .bawah button{display:block;width:100%;max-width:608px;margin:auto;padding:16px}
 #pesan{text-align:center;margin:0 0 8px;font-size:.9rem}#pesan:empty{display:none}
-button.lebar{width:100%;margin-top:8px}
-input#promo{width:100%;margin:4px 0 0;padding:12px;background:var(--kartu);color:var(--teks);border-radius:12px}
+.lebar{width:100%;margin-top:8px}a{color:inherit}
 </style>
 </head>
 <body>
-<header><h1>Pengaturan Toko</h1><p>Ubah, lalu tekan Simpan.</p></header>
+<header><div class="wadah"><h1>Pengaturan Toko</h1><p>Ubah, lalu tekan Simpan. <a href="./" target="_blank">Lihat toko</a></p></div></header>
 <main>
-  <section>
+  <div class="angka"><div><b id="nProduk">0</b>Produk</div><div><b id="nLaris">0</b>Laris</div><div><b id="nHabis">0</b>Habis</div></div>
+  <div class="chip" id="tab">
+    <button data-tab="produk" class="aktif">Produk</button><button data-tab="info">Info toko</button><button data-tab="bayar">Bayar &amp; promo</button><button data-tab="akses">Akses</button>
+  </div>
+  <section class="kotak" data-isi="info" hidden>
     <h2>Info toko</h2>
     <label>Nama toko<input id="namaToko"></label>
     <label>Slogan<input id="slogan"></label>
@@ -38,24 +39,32 @@ input#promo{width:100%;margin:4px 0 0;padding:12px;background:var(--kartu);color
     </div>
     <label>Warna<input id="warna" type="color"></label>
   </section>
-  <section>
+  <section class="kotak" data-isi="produk">
     <h2>Produk</h2>
+    <label>Cari<input id="cariProduk" type="search"></label>
+    <div class="sebaris"><input id="persen" type="number" placeholder="Ubah semua harga (%)" aria-label="Persen ubah harga"><button id="ubahHarga" class="polos">Terapkan</button></div>
+    <p></p>
     <div id="daftar"></div>
     <button id="tambah" class="polos lebar">+ Tambah produk</button>
   </section>
-  <section>
+  <section class="kotak" data-isi="bayar" hidden>
     <h2>Cara bayar</h2>
     <div id="bayar"></div>
     <button id="tambahBayar" class="polos lebar">+ Tambah cara bayar</button>
   </section>
-  <section>
+  <section class="kotak" data-isi="bayar" hidden>
+    <h2>Kode promo</h2>
+    <div id="kuponAdmin"></div>
+    <button id="tambahKupon" class="polos lebar">+ Tambah kode promo</button>
+  </section>
+  <section class="kotak" data-isi="akses" hidden>
     <h2>Akses GitHub</h2>
     <label>Username<input id="pemilik" autocomplete="off"></label>
     <label>Nama repo<input id="repo" autocomplete="off"></label>
     <label>Token<input id="token" type="password" autocomplete="off" placeholder="github_pat_..."></label>
     <small>Token tidak disimpan oleh halaman ini. Jangan isi di HP orang lain.</small>
   </section>
-  <section>
+  <section class="kotak" data-isi="akses" hidden>
     <h2>Cadangan</h2>
     <button id="unduhConfig" class="polos lebar">Unduh config.js</button>
     <button id="unduhProduk" class="polos lebar">Unduh produk.csv</button>
@@ -66,9 +75,9 @@ input#promo{width:100%;margin:4px 0 0;padding:12px;background:var(--kartu);color
 <script src="csv.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
-const kolom = ["kategori", "nama", "harga", "tujuan", "status"];
+const kolom = ["kategori", "nama", "harga", "hargaasli", "tujuan", "status"];
 const bidang = ["namaToko", "slogan", "nomorWA", "warna", "promo", "jamBuka", "jamTutup"];
-let cfg = { ...CONFIG }, produk = [], bayar = [];
+let cfg = { ...CONFIG }, produk = [], bayar = [], kupon = [], berubah = false;
 
 function elemen(tag, teks, kelas) {
   const e = document.createElement(tag);
@@ -87,9 +96,9 @@ function daftarItem(wadah, data, isian, judul, gambarUlang) {
       const l = elemen("label", teks);
       const e = elemen(pilihan ? "select" : "input");
       if (pilihan) e.append(...pilihan.map((o) => new Option(o, o)));
-      if (kunci === "harga") e.inputMode = "numeric";
+      if (kunci === "harga" || kunci === "hargaasli" || kunci === "persen") e.inputMode = "numeric";
       e.value = item[kunci] || (pilihan ? pilihan[0] : "");
-      e.oninput = () => { item[kunci] = e.value; s.textContent = judul(item); };
+      e.oninput = () => { item[kunci] = e.value; s.textContent = judul(item); berubah = true; ringkas(); };
       l.append(e);
       d.append(l);
     });
@@ -97,25 +106,52 @@ function daftarItem(wadah, data, isian, judul, gambarUlang) {
     h.onclick = () => {
       if (!confirm("Hapus " + (item.nama || "baris ini") + "?")) return;
       data.splice(i, 1);
+      berubah = true;
       gambarUlang();
     };
     d.append(h);
+    if (data === produk) {
+      const salin = elemen("button", "Gandakan", "polos");
+      salin.onclick = () => {
+        data.splice(i + 1, 0, { ...item, nama: (item.nama || "") + " (salinan)" });
+        berubah = true;
+        gambarUlang();
+      };
+      d.append(salin);
+    }
     return d;
   }));
 }
 
 function tampil() {
   daftarItem($("daftar"), produk,
-    [["kategori", "Kategori"], ["nama", "Nama produk"], ["harga", "Harga"], ["tujuan", "Data yang diminta (mis. Nomor HP)"], ["status", "Status", ["ada", "laris", "habis"]]],
+    [["kategori", "Kategori"], ["nama", "Nama produk"], ["harga", "Harga"], ["hargaasli", "Harga coret (opsional, untuk diskon)"], ["tujuan", "Data yang diminta (mis. Nomor HP)"], ["status", "Status", ["ada", "laris", "habis"]]],
     (p) => p.nama ? `${p.nama} · Rp${p.harga || "?"}` : "Produk baru", tampil);
   daftarItem($("bayar"), bayar, [["nama", "Nama"], ["info", "Keterangan / nomor tujuan"]],
     (m) => m.nama || "Cara bayar baru", tampil);
+  daftarItem($("kuponAdmin"), kupon, [["kode", "Kode (mis. HEMAT10)"], ["persen", "Diskon (%)"]],
+    (k) => k.kode ? `${k.kode} · ${k.persen || "?"}%` : "Kode baru", tampil);
+  ringkas();
+  saring();
+}
+
+function ringkas() {
+  const hitungStatus = (s) => produk.filter((p) => p.status === s).length;
+  $("nProduk").textContent = produk.length;
+  $("nLaris").textContent = hitungStatus("laris");
+  $("nHabis").textContent = hitungStatus("habis");
+}
+
+function saring() {
+  const q = $("cariProduk").value.trim().toLowerCase();
+  [...$("daftar").children].forEach((d, i) => (d.hidden = !`${produk[i].nama || ""} ${produk[i].kategori || ""}`.toLowerCase().includes(q) && !!produk[i].nama));
 }
 
 function isiForm(c, p) {
   cfg = c;
   produk = p;
   bayar = (c.pembayaran || []).map((m) => ({ ...m }));
+  kupon = (c.kupon || []).map((k) => ({ ...k }));
   bidang.forEach((k) => ($(k).value = c[k] || (k === "warna" ? "#0f766e" : "")));
   tampil();
   $("simpan").disabled = false;
@@ -129,6 +165,8 @@ function kumpulkan() {
   if (!c.nomorWA.startsWith("62") || c.nomorWA.length < 10) throw new Error("Nomor WA belum benar.");
   c.pembayaran = bayar.filter((m) => m.nama);
   if (!c.pembayaran.length) throw new Error("Isi minimal satu cara bayar.");
+  c.kupon = kupon.filter((k) => k.kode).map((k) => ({ kode: String(k.kode).trim().toUpperCase(), persen: Number(k.persen) }));
+  if (c.kupon.some((k) => !(k.persen > 0 && k.persen <= 90))) throw new Error("Diskon kode promo harus 1 sampai 90.");
   if (!produk.length) throw new Error("Isi minimal satu produk.");
   produk.forEach((p, i) => {
     if (!p.nama || !String(p.harga || "").replace(/\D/g, "")) throw new Error(`Produk ke-${i + 1}: nama dan harga wajib diisi.`);
@@ -174,6 +212,7 @@ $("simpan").onclick = async () => {
     await kirim("produk.csv", teksProduk());
     await kirim("config.js", teksConfig(c));
     cfg = c;
+    berubah = false;
     try { localStorage.setItem("adminTerakhir:" + location.pathname, JSON.stringify({ waktu: Date.now(), cfg: c, produk })); } catch {}
     kabar("✅ Tersimpan. Toko berubah dalam beberapa menit.");
   } catch (e) {
@@ -182,8 +221,30 @@ $("simpan").onclick = async () => {
   $("simpan").disabled = false;
 };
 
-$("tambah").onclick = () => { produk.push({ status: "ada" }); tampil(); };
-$("tambahBayar").onclick = () => { bayar.push({ nama: "", info: "" }); tampil(); };
+$("tambah").onclick = () => { produk.push({ status: "ada" }); $("cariProduk").value = ""; berubah = true; tampil(); };
+$("tambahKupon").onclick = () => { kupon.push({ kode: "", persen: "" }); berubah = true; tampil(); };
+$("cariProduk").oninput = saring;
+$("ubahHarga").onclick = () => {
+  const n = Number($("persen").value);
+  if (!n || n <= -90 || n > 500) return kabar("❌ Isi persen, misalnya 5 atau -5.");
+  if (!confirm(`Ubah semua harga ${n}%? Dibulatkan ke Rp100.`)) return;
+  produk.forEach((p) => {
+    const h = Number(String(p.harga || "").replace(/\D/g, ""));
+    if (h) p.harga = String(Math.round((h * (100 + n)) / 10000) * 100);
+  });
+  berubah = true;
+  tampil();
+  kabar("Harga diubah. Tekan Simpan untuk menerbitkan.");
+};
+document.querySelector("main").addEventListener("input", (e) => {
+  if (!["token", "cariProduk", "persen"].includes(e.target.id)) berubah = true;
+});
+addEventListener("beforeunload", (e) => { if (berubah) e.preventDefault(); });
+document.querySelectorAll("#tab button").forEach((b) => (b.onclick = () => {
+  document.querySelectorAll("#tab button").forEach((x) => x.classList.toggle("aktif", x === b));
+  document.querySelectorAll("[data-isi]").forEach((s) => (s.hidden = s.dataset.isi !== b.dataset.tab));
+}));
+$("tambahBayar").onclick = () => { berubah = true; bayar.push({ nama: "", info: "" }); tampil(); };
 
 function unduh(nama, isi) {
   const a = document.createElement("a");

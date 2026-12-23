@@ -56,3 +56,13 @@ VERSI 6 - TOMBOL SIMPAN
 - Simpan mengubah repo di GitHub, bukan file di HP.
   Sebelum push dari Termux, jalankan: git pull
 - Jangan berikan token ke orang lain.
+
+VERSI 7
+- Nomor HP dicek formatnya. Nama operator hanya perkiraan dari awalan nomor.
+- Tiap pesanan punya kode. Riwayat punya tombol Pesan lagi.
+
+VERSI 8
+- Toko: menu bawah, halaman favorit/riwayat/bantuan, harga coret, kode promo, catatan.
+- Admin: tab, cari, gandakan produk, ubah semua harga (%), kode promo.
+- Kode promo tersimpan di config.js yang bisa dibaca umum, jadi bukan rahasia.
+  Cek total pesanan sebelum menerima pembayaran.
