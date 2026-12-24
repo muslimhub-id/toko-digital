@@ -62,3 +62,4 @@ label{display:block;margin-bottom:10px;font-size:.9rem;color:var(--redup)}label 
 #samakan{margin-bottom:8px}
 .daftar .kartu{min-height:108px}
 .lambang.tanda{color:#fff;font-weight:800;font-size:1rem}#isiDetail .lambang.tanda{font-size:1.8rem}
+.grid .lagi{grid-column:1/-1}.logo{width:56px;height:56px;object-fit:cover;border-radius:18px;background:#fff;margin-bottom:10px;display:block}

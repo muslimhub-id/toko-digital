@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pengaturan Toko</title>
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 <style>
 body{padding-bottom:130px}header{padding-bottom:22px}
 main{padding:0 16px}section{margin-bottom:12px}
@@ -76,10 +76,12 @@ textarea{width:100%;font:inherit;margin-top:4px;padding:12px;border-radius:14px;
   <section class="kotak" data-isi="struk" hidden>
     <h2>Harga modal (untuk hitung untung)</h2>
     <small>Hanya tersimpan di HP ini, tidak ikut ke toko online.</small>
+    <div class="sebaris"><input id="margin" inputmode="numeric" placeholder="Untung per produk (Rp)" aria-label="Untung per produk"><button id="pakaiMargin" class="polos">Atur harga jual</button></div>
     <div id="daftarModal"></div>
   </section>
   <section class="kotak" data-isi="info" hidden>
     <h2>Info toko</h2>
+    <label>Logo toko (gambar persegi)<input id="upLogo" type="file" accept="image/*"></label>
     <label>Nama toko<input id="namaToko"></label>
     <label>Slogan<input id="slogan"></label>
     <label>Nomor WA<input id="nomorWA" inputmode="numeric"></label>
@@ -98,6 +100,7 @@ textarea{width:100%;font:inherit;margin-top:4px;padding:12px;border-radius:14px;
     <div class="sebaris"><input id="persen" type="number" placeholder="Ubah semua harga (%)" aria-label="Persen ubah harga"><button id="ubahHarga" class="polos">Terapkan</button></div>
     <p></p>
     <small>Ubah harga (%) mengikuti filter kategori di atas. ↑ ↓ mengatur urutan.</small>
+    <div class="sebaris"><button id="massalHabis" class="polos lebar">Tandai yang tampil: habis</button><button id="massalAda" class="polos lebar">ada</button></div>
     <div id="daftar"></div>
     <button id="tambah" class="polos lebar">+ Tambah produk</button>
     <label style="margin-top:12px">Impor produk dari file CSV<input id="impor" type="file" accept=".csv,text/csv"></label>
@@ -105,6 +108,9 @@ textarea{width:100%;font:inherit;margin-top:4px;padding:12px;border-radius:14px;
   </section>
   <section class="kotak" data-isi="bayar" hidden>
     <h2>Cara bayar</h2>
+    <label>Unggah gambar QRIS milikmu<input id="upQris" type="file" accept="image/*"></label>
+    <small>Perlu token di tab Akses. Gambar ini bisa dilihat semua pengunjung.</small>
+    <p></p>
     <div id="bayar"></div>
     <button id="tambahBayar" class="polos lebar">+ Tambah cara bayar</button>
   </section>
@@ -291,13 +297,14 @@ async function kirim(nama, isi) {
     s === 404 ? "Repo atau file tidak ketemu. Cek username, nama repo, dan akses token." :
     `Gagal menyimpan (kode ${s}).`);
   const lama = await fetch(url + "?ref=main", { headers: kepala, cache: "no-store" });
-  if (!lama.ok) throw galat(lama.status);
+  if (!lama.ok && lama.status !== 404) throw galat(lama.status);
+  const sha = lama.ok ? (await lama.json()).sha : undefined; // file baru belum punya sha
   let biner = "";
-  new TextEncoder().encode(isi).forEach((b) => (biner += String.fromCharCode(b)));
+  (typeof isi === "string" ? new TextEncoder().encode(isi) : isi).forEach((b) => (biner += String.fromCharCode(b)));
   const hasil = await fetch(url, {
     method: "PUT",
     headers: kepala,
-    body: JSON.stringify({ message: "Ubah " + nama + " lewat admin", content: btoa(biner), sha: (await lama.json()).sha, branch: "main" })
+    body: JSON.stringify({ message: "Ubah " + nama + " lewat admin", content: btoa(biner), sha, branch: "main" })
   });
   if (!hasil.ok) throw galat(hasil.status);
 }
@@ -355,7 +362,7 @@ $("ubahHarga").onclick = () => {
   kabar("Harga diubah. Tekan Simpan untuk menerbitkan.");
 };
 document.querySelector("main").addEventListener("input", (e) => {
-  if (!["token", "cariProduk", "persen", "tempel", "pulih", "filterKategori", "filterStatus", "impor", "kodeBalas"].includes(e.target.id)) berubah = true;
+  if (!["token", "cariProduk", "persen", "tempel", "pulih", "filterKategori", "filterStatus", "impor", "kodeBalas", "upLogo", "upQris", "margin"].includes(e.target.id)) berubah = true;
 });
 addEventListener("beforeunload", (e) => { if (berubah) e.preventDefault(); });
 document.querySelectorAll("#tab button").forEach((b) => (b.onclick = () => {
@@ -598,6 +605,66 @@ $("temaAdmin").onclick = () => {
   temaAdmin = temaAdmin === "gelap" ? "terang" : "gelap";
   document.documentElement.dataset.tema = temaAdmin;
   try { localStorage.setItem(KUNCI_TEMA, temaAdmin); } catch {}
+};
+
+async function kecilkan(file, maks) {
+  const gbr = await createImageBitmap(file);
+  const skala = Math.min(1, maks / Math.max(gbr.width, gbr.height));
+  const kanvas = document.createElement("canvas");
+  kanvas.width = Math.round(gbr.width * skala);
+  kanvas.height = Math.round(gbr.height * skala);
+  kanvas.getContext("2d").drawImage(gbr, 0, 0, kanvas.width, kanvas.height);
+  const blob = await new Promise((r) => kanvas.toBlob(r, "image/png"));
+  return new Uint8Array(await blob.arrayBuffer());
+}
+async function unggah(input, nama, maks, pasang) {
+  const file = input.files[0];
+  input.value = "";
+  if (!file) return;
+  try {
+    if (!$("token").value.trim()) throw new Error("Isi token di tab Akses dulu, lalu pilih gambar lagi.");
+    kumpulkan(); // pastikan isian lain sah sebelum mengunggah
+    kabar("Mengunggah gambar...");
+    await kirim(nama, await kecilkan(file, maks));
+    pasang(nama + "?t=" + Date.now());
+    await kirim("config.js", teksConfig(kumpulkan()));
+    cfg = kumpulkan();
+    tampil();
+    try { localStorage.setItem("adminTerakhir:" + location.pathname, JSON.stringify({ waktu: Date.now(), cfg, produk })); } catch {}
+    kabar("✅ Gambar terpasang. Tunggu beberapa menit." + (berubah ? " Perubahan produk belum disimpan, tekan Simpan." : ""));
+  } catch (e) {
+    kabar("❌ " + (e.message || "Gambar tidak bisa dibaca."));
+  }
+}
+$("upLogo").onchange = () => unggah($("upLogo"), "logo.png", 256, (u) => (cfg.logo = u));
+$("upQris").onchange = () => unggah($("upQris"), "qris.png", 900, (u) => {
+  let q = bayar.find((m) => /qris/i.test(m.nama));
+  if (!q) bayar.push((q = { nama: "QRIS", info: "Scan gambar QRIS di bawah" }));
+  q.gambar = u;
+});
+function massal(status) {
+  const kena = produk.filter((p) => p.nama && cocok(p));
+  if (!kena.length || !confirm(`Tandai ${kena.length} produk sebagai "${status}"?`)) return;
+  kena.forEach((p) => {
+    if (status === "habis" && p.status !== "habis") p.sebelum = p.status || "ada";
+    p.status = status === "habis" ? "habis" : p.sebelum || "ada";
+  });
+  berubah = true;
+  tampil();
+  kabar("Stok diubah. Tekan Simpan untuk menerbitkan.");
+}
+$("massalHabis").onclick = () => massal("habis");
+$("massalAda").onclick = () => massal("ada");
+$("pakaiMargin").onclick = () => {
+  const untung = angka($("margin").value), m = bacaModal();
+  if (!untung) return kabar("❌ Isi untung per produk, misalnya 2000.");
+  const kena = produk.filter((p) => m[p.nama]);
+  if (!kena.length) return kabar("❌ Isi harga modal dulu.");
+  if (!confirm(`Harga jual ${kena.length} produk = modal + ${rp(untung)}?`)) return;
+  kena.forEach((p) => (p.harga = String(m[p.nama] + untung)));
+  berubah = true;
+  tampil();
+  kabar("Harga diubah. Tekan Simpan untuk menerbitkan.");
 };
 
 const diPages = location.hostname.endsWith(".github.io");

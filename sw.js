@@ -1,6 +1,6 @@
 // Ambil dari internet dulu (harga selalu terbaru), cache hanya untuk saat offline
 const NAMA = "toko:" + self.registration.scope;
-const AWAL = ["./", "index.html", "style.css?v=15", "app.js?v=15", "config.js", "csv.js", "produk.csv"];
+const AWAL = ["./", "index.html", "style.css?v=16", "app.js?v=16", "config.js", "csv.js", "produk.csv"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(NAMA).then((c) => c.addAll(AWAL)).then(() => self.skipWaiting()));
 });

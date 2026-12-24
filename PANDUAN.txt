@@ -46,3 +46,9 @@ VERSI 15
 - katalog-produk.csv: impor lewat admin > Produk > Impor. Daftar lama diganti.
   Semua harga hanya CONTOH, sesuaikan dengan modal supplier.
 - Merek dikenali dari nama produk (misalnya "Pulsa Tri 10.000").
+
+VERSI 16
+- Unggah logo (tab Toko) dan QRIS (tab Bayar) langsung dari admin, perlu token.
+- Pakai hanya QRIS merchant milik toko sendiri.
+- Produk > filter > "Tandai yang tampil" untuk ubah stok massal.
+- Pesanan > Harga modal > Atur harga jual = modal + untung.

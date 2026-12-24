@@ -13,7 +13,7 @@ function tulis(kunci, nilai) {
 const daftarAman = (k) => { const v = baca(k, []); return Array.isArray(v) ? v : []; };
 
 let produk = [], pilih = "Semua", halaman = "beranda", diskon = null, sudahDimuat = false;
-let pilihMerek = "";
+let pilihMerek = "", batas = 20, saringanLama = "";
 // Merek dikenali dari nama produk; tanda pendek dipakai sebagai ikon (bukan logo)
 const MEREK = [["Telkomsel", /\btelkomsel\b/i, "TS", "#dc2626"], ["Indosat", /\b(indosat|im3)\b/i, "IM3", "#ca8a04"],
   ["XL", /\bxl\b/i, "XL", "#1d4ed8"], ["Axis", /\baxis\b/i, "AX", "#7e22ce"], ["Tri", /\btri\b/i, "3", "#0f172a"],
@@ -160,12 +160,15 @@ function tampil() {
   const dilihat = daftarAman("dilihat").map((n) => produk.find((p) => p.nama === n)).filter(Boolean);
   $("dilihat").hidden = !utama || !dilihat.length;
   $("rakDilihat").replaceChildren(...dilihat.map((p) => tombol(`${lambang(p.kategori)} ${p.nama}`, () => bukaDetail(p))));
+  const saringan = [halaman, pilih, pilihMerek, $("cari").value, urut, $("tersedia").checked].join("|");
+  if (saringan !== saringanLama) { batas = 20; saringanLama = saringan; }
   $("jumlah").textContent = `${hasil.length} produk`;
   const daftar = baca("bentuk", "kisi") === "daftar";
   $("produk").classList.toggle("daftar", daftar);
   $("bentuk").textContent = daftar ? "▦" : "☰";
-  $("produk").replaceChildren(...(hasil.length ? hasil.map(kartuProduk)
+  $("produk").replaceChildren(...(hasil.length ? hasil.slice(0, batas).map(kartuProduk)
     : [buat("p", halaman === "favorit" ? "Belum ada favorit. Ketuk ☆ di produk." : "Produk tidak ditemukan.", "kosong")]));
+  if (hasil.length > batas) $("produk").append(tombol(`Tampilkan lagi (${hasil.length - batas})`, () => { batas += 20; tampil(); }, "polos lagi"));
 }
 
 function bukaDetail(p) {
@@ -412,6 +415,12 @@ $("keatas").onclick = () => scrollTo({ top: 0, behavior: "smooth" });
 
 /* ---------- info toko ---------- */
 document.title = $("nama").textContent = CONFIG.namaToko;
+if (CONFIG.logo) {
+  const logo = buat("img", "", "logo");
+  logo.alt = "";
+  logo.onload = () => $("nama").before(logo);
+  logo.src = CONFIG.logo;
+}
 $("slogan").textContent = CONFIG.slogan;
 const daftarPromo = String(CONFIG.promo || "").split("|").map((t) => t.trim()).filter(Boolean);
 if (daftarPromo.length) {
