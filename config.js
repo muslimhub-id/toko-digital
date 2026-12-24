@@ -22,5 +22,6 @@ const CONFIG = {
   "promo": "",
   "jamBuka": "",
   "jamTutup": "",
-  "kupon": []
+  "kupon": [],
+  "flashSampai": ""
 };
