@@ -258,3 +258,19 @@ $("bagikan").onclick = async () => {
   } catch {}
 };
 
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+let tawaran;
+addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  tawaran = e;
+  $("pasang").hidden = false;
+});
+$("pasang").onclick = async () => {
+  if (!tawaran) return;
+  tawaran.prompt();
+  await tawaran.userChoice;
+  tawaran = null;
+  $("pasang").hidden = true;
+};
+addEventListener("offline", () => toast("Offline: harga mungkin belum terbaru"));

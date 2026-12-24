@@ -66,3 +66,12 @@ VERSI 8
 - Admin: tab, cari, gandakan produk, ubah semua harga (%), kode promo.
 - Kode promo tersimpan di config.js yang bisa dibaca umum, jadi bukan rahasia.
   Cek total pesanan sebelum menerima pembayaran.
+
+VERSI 9 - STRUK DAN REKAP
+- Di admin, tab "Struk & rekap": tempel pesan WhatsApp, cek, catat.
+- Rekap hanya tersimpan di browser HP itu. Unduh CSV sebagai cadangan.
+
+VERSI 10
+- Toko bisa dipasang: menu Chrome > Tambahkan ke layar utama.
+- Saat offline yang tampil data terakhir. Kirim pesanan tetap butuh internet.
+- Nama dan warna aplikasi terpasang diubah di manifest.json.

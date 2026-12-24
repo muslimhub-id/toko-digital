@@ -17,7 +17,8 @@ details.item>button{margin:0 8px 0 0}
 .bawah{position:fixed;left:0;right:0;bottom:0;background:var(--kartu);border-top:1px solid var(--garis);padding:12px 16px}
 .bawah button{display:block;width:100%;max-width:608px;margin:auto;padding:16px}
 #pesan{text-align:center;margin:0 0 8px;font-size:.9rem}#pesan:empty{display:none}
-.lebar{width:100%;margin-top:8px}a{color:inherit}
+.lebar{width:100%;margin-top:8px}
+textarea{width:100%;font:inherit;margin-top:4px;padding:12px;border-radius:14px;border:1px solid var(--garis);background:var(--kartu);color:var(--teks)}a{color:inherit}
 </style>
 </head>
 <body>
@@ -25,8 +26,23 @@ details.item>button{margin:0 8px 0 0}
 <main>
   <div class="angka"><div><b id="nProduk">0</b>Produk</div><div><b id="nLaris">0</b>Laris</div><div><b id="nHabis">0</b>Habis</div></div>
   <div class="chip" id="tab">
-    <button data-tab="produk" class="aktif">Produk</button><button data-tab="info">Info toko</button><button data-tab="bayar">Bayar &amp; promo</button><button data-tab="akses">Akses</button>
+    <button data-tab="produk" class="aktif">Produk</button><button data-tab="struk">Struk &amp; rekap</button><button data-tab="info">Info toko</button><button data-tab="bayar">Bayar &amp; promo</button><button data-tab="akses">Akses</button>
   </div>
+  <section class="kotak" data-isi="struk" hidden>
+    <h2>Buat struk</h2>
+    <label>Tempel pesan pesanan dari WhatsApp<textarea id="tempel" rows="7"></textarea></label>
+    <button id="buatStruk" class="lebar">Cek dan buat struk</button>
+    <p id="cek" role="status"></p>
+    <pre id="struk"></pre>
+    <button id="lunas" class="lebar" hidden>Sudah dibayar, catat</button>
+    <button id="bagiStruk" class="polos lebar" hidden>Salin struk</button>
+  </section>
+  <section class="kotak" data-isi="struk" hidden>
+    <h2>Rekap penjualan</h2>
+    <p id="rekap"></p>
+    <div id="daftarJual"></div>
+    <button id="unduhRekap" class="polos lebar">Unduh rekap (CSV)</button>
+  </section>
   <section class="kotak" data-isi="info" hidden>
     <h2>Info toko</h2>
     <label>Nama toko<input id="namaToko"></label>
@@ -237,7 +253,7 @@ $("ubahHarga").onclick = () => {
   kabar("Harga diubah. Tekan Simpan untuk menerbitkan.");
 };
 document.querySelector("main").addEventListener("input", (e) => {
-  if (!["token", "cariProduk", "persen"].includes(e.target.id)) berubah = true;
+  if (!["token", "cariProduk", "persen", "tempel"].includes(e.target.id)) berubah = true;
 });
 addEventListener("beforeunload", (e) => { if (berubah) e.preventDefault(); });
 document.querySelectorAll("#tab button").forEach((b) => (b.onclick = () => {
@@ -255,6 +271,99 @@ function unduh(nama, isi) {
 }
 $("unduhConfig").onclick = () => { try { unduh("config.js", teksConfig(kumpulkan())); } catch (e) { kabar("❌ " + e.message); } };
 $("unduhProduk").onclick = () => { try { kumpulkan(); unduh("produk.csv", teksProduk()); } catch (e) { kabar("❌ " + e.message); } };
+
+// Rekap hanya tersimpan di HP ini: kode, waktu, total
+const KUNCI_JUAL = "rekap:" + location.pathname;
+let pesanan = null;
+const rp = (n) => "Rp" + n.toLocaleString("id-ID");
+const angka = (t) => Number(String(t).replace(/\D/g, ""));
+const hariIni = () => new Date().toLocaleDateString("sv-SE");
+function bacaJual() {
+  try { return JSON.parse(localStorage.getItem(KUNCI_JUAL)) || []; } catch { return []; }
+}
+function tulisJual(d) {
+  try { localStorage.setItem(KUNCI_JUAL, JSON.stringify(d)); return true; } catch { return false; }
+}
+
+function bacaPesanan(teks) {
+  const t = teks.replace(/\r/g, "");
+  const kode = (t.match(/^Kode: (\S+)/m) || [])[1];
+  const item = [...t.matchAll(/^\d+\. (.+) - Rp([\d.]+)\n\s+(.+)$/gm)].map((m) => ({ nama: m[1], harga: angka(m[2]), tujuan: m[3].trim() }));
+  const total = angka((t.match(/^Total: Rp([\d.]+)/m) || [])[1] || "");
+  const promo = (t.match(/^Promo (\S+):/m) || [])[1];
+  return kode && item.length && total ? { kode, item, total, promo } : null;
+}
+
+// Pesan bisa diedit pelanggan, jadi hitung ulang dari daftar harga
+function periksa(p) {
+  const masalah = [];
+  let jumlah = 0;
+  p.item.forEach((i) => {
+    const asli = produk.find((x) => x.nama === i.nama);
+    if (!asli) { masalah.push(i.nama + " tidak ada di daftar produk"); return; }
+    jumlah += angka(asli.harga);
+    if (angka(asli.harga) !== i.harga) masalah.push(`${i.nama}: di pesan ${rp(i.harga)}, di daftar ${rp(angka(asli.harga))}`);
+    if (asli.status === "habis") masalah.push(i.nama + " berstatus habis");
+  });
+  if (p.promo) {
+    const k = kupon.find((x) => String(x.kode).toUpperCase() === p.promo);
+    if (k) jumlah -= Math.round(jumlah * Number(k.persen) / 100);
+    else masalah.push("Kode promo " + p.promo + " tidak terdaftar");
+  }
+  if (!masalah.length && jumlah !== p.total) masalah.push(`Total seharusnya ${rp(jumlah)}`);
+  return masalah;
+}
+
+function sembunyikanStruk() {
+  pesanan = null;
+  $("struk").textContent = "";
+  $("lunas").hidden = $("bagiStruk").hidden = true;
+}
+$("tempel").oninput = () => { sembunyikanStruk(); $("cek").textContent = ""; };
+$("buatStruk").onclick = () => {
+  sembunyikanStruk();
+  const p = bacaPesanan($("tempel").value);
+  if (!p) return ($("cek").textContent = "❌ Pesan tidak terbaca. Salin seluruh pesan pesanan.");
+  const masalah = periksa(p);
+  $("cek").textContent = masalah.length ? "⚠️ Cek dulu: " + masalah.join("; ") : "✅ Harga cocok dengan daftar. Pembayaran tetap cek sendiri.";
+  pesanan = { ...p, masalah };
+  $("struk").textContent = [$("namaToko").value, "Kode: " + p.kode, new Date().toLocaleString("id-ID"), "--------------------",
+    ...p.item.map((i) => `${i.nama}  ${rp(i.harga)}\n  ${i.tujuan}`), "--------------------",
+    ...(p.promo ? ["Promo: " + p.promo] : []), "TOTAL: " + rp(p.total), "Terima kasih!"].join("\n");
+  $("lunas").hidden = $("bagiStruk").hidden = false;
+};
+$("lunas").onclick = () => {
+  if (!pesanan) return;
+  const d = bacaJual();
+  if (d.some((x) => x.kode === pesanan.kode)) return ($("cek").textContent = "⚠️ Kode ini sudah dicatat.");
+  if (pesanan.masalah.length && !confirm("Ada yang tidak cocok. Tetap catat?")) return;
+  d.unshift({ kode: pesanan.kode, tanggal: hariIni(), total: pesanan.total });
+  $("cek").textContent = tulisJual(d) ? "✅ Masuk rekap." : "❌ Gagal menyimpan di browser ini.";
+  tampilRekap();
+};
+$("bagiStruk").onclick = async () => {
+  try { await navigator.clipboard.writeText($("struk").textContent); $("cek").textContent = "Struk tersalin."; }
+  catch { $("cek").textContent = "Gagal menyalin, salin manual."; }
+};
+
+function tampilRekap() {
+  const d = bacaJual();
+  const jumlah = (x) => `${x.length} transaksi, ${rp(x.reduce((t, i) => t + i.total, 0))}`;
+  $("rekap").textContent = `Hari ini: ${jumlah(d.filter((x) => x.tanggal === hariIni()))}. Bulan ini: ${jumlah(d.filter((x) => x.tanggal.slice(0, 7) === hariIni().slice(0, 7)))}.`;
+  $("daftarJual").replaceChildren(...d.slice(0, 10).map((x) => {
+    const b = elemen("div", "", "baris");
+    const hapus = elemen("button", "Hapus", "polos");
+    hapus.onclick = () => {
+      if (!confirm("Hapus " + x.kode + " dari rekap?")) return;
+      tulisJual(bacaJual().filter((y) => y.kode !== x.kode));
+      tampilRekap();
+    };
+    b.append(elemen("span", `${x.kode} · ${x.tanggal} · ${rp(x.total)}`), hapus);
+    return b;
+  }));
+}
+$("unduhRekap").onclick = () => unduh("rekap.csv", ["kode,tanggal,total", ...bacaJual().map((x) => `${x.kode},${x.tanggal},${x.total}`)].join("\n") + "\n");
+tampilRekap();
 
 const diPages = location.hostname.endsWith(".github.io");
 $("pemilik").value = diPages ? location.hostname.split(".")[0] : "muslimhub-id";
