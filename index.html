@@ -18,6 +18,7 @@
   <div id="beranda">
     <input id="cari" class="cari" type="search" placeholder="Cari pulsa, voucher..." aria-label="Cari produk">
     <div id="promo" hidden></div>
+    <div id="flash" hidden></div>
     <div id="kategori" class="chip"></div>
     <div class="alatbar"><span id="jumlah"></span>
       <select id="urut" aria-label="Urutkan"><option value="">Urutan biasa</option><option value="murah">Termurah</option><option value="mahal">Termahal</option></select>
@@ -43,6 +44,8 @@
 <dialog id="keranjang">
   <h2>Pesanan kamu</h2>
   <div id="isi"></div>
+  <button id="samakan" class="polos" hidden>Pakai nomor pertama untuk semua</button>
+  <datalist id="nomorLama"></datalist>
   <div id="boksKupon" class="sebaris"><input id="kupon" placeholder="Kode promo" aria-label="Kode promo"><button id="pakai" class="polos">Pakai</button></div>
   <p id="total"></p>
   <label>Cara bayar<select id="bayar"></select></label>

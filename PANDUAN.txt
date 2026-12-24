@@ -1,77 +1,30 @@
-TOKO DIGITAL - PANDUAN
+TOKO DIGITAL 1.0 - PANDUAN
 
-1. Coba di Termux
-   mkdir -p ~/toko-digital
-   unzip -o ~/storage/downloads/toko-digital.zip -d ~/toko-digital
-   cd ~/toko-digital
-   python -m http.server 8080
-   Buka http://localhost:8080
-   (kalau python belum ada: pkg install python)
+A. ONLINE GRATIS (GitHub Pages)
+1. Buat akun github.com, lalu buat repo Public, misalnya "toko-ku".
+2. Di repo: Add file > Upload files. Unggah SEMUA file, kecuali LISENSI.txt.
+3. Settings > Pages > Deploy from a branch > main > /(root) > Save.
+4. Tunggu beberapa menit. Alamat toko: https://USERNAME.github.io/toko-ku/
 
-2. Ganti nama toko, nomor WA, warna: config.js
-3. Ganti produk: produk.csv (status: ada / habis)
+B. MENGISI TOKO
+1. Buat token: Settings > Developer settings > Fine-grained tokens.
+   Pilih hanya repo toko, izin Contents: Read and write.
+2. Buka ALAMAT-TOKO/admin.html. Ganti nama, nomor WA, cara bayar, produk.
+3. Tab Akses: tempel token, lalu tekan Simpan.
+   Jangan berikan token ke siapa pun.
 
-4. Pakai Google Sheets (opsional)
-   Baris pertama: kategori,nama,harga,tujuan,status (tiap judul satu kolom)
-   File > Bagikan > Publikasikan ke web > pilih sheet > CSV
-   Tempel link-nya ke sheetCSV di config.js
-   Perubahan bisa butuh beberapa menit untuk muncul.
-   Siapa pun yang punya link bisa membaca sheet itu,
-   jadi jangan simpan harga modal atau data pelanggan di sana.
+C. QR
+Buka ALAMAT-TOKO/qr.html, tempel alamat toko, Buat QR, cetak.
 
-5. Online gratis: unggah semua file ke GitHub Pages atau Netlify.
-6. QR: buka qr.html, tempel link toko, cetak.
+D. PENTING
+- Pembayaran dicek sendiri. Halaman ini tidak memproses uang.
+- Jual hanya produk resmi.
+- Data di toko bisa dilihat umum. Jangan taruh rahasia.
+- Kode promo juga bisa dibaca umum. Cek total tiap pesanan.
+- Rekap penjualan hanya tersimpan di HP itu. Unduh CSV sebagai cadangan.
+- Nama dan warna aplikasi terpasang ada di manifest.json.
 
-Harga di produk.csv hanya contoh.
-
-VERSI 2
-- Cara bayar: ubah daftar "pembayaran" di config.js.
-- QRIS: simpan gambar sebagai qris.png di folder toko, lalu isi gambar: "qris.png".
-- Saat update, simpan dulu config.js dan produk.csv milikmu supaya tidak tertimpa.
-
-VERSI 3
-- Buka admin.html untuk mengubah toko dan produk tanpa edit kode.
-- Tekan unduh, lalu salin config.js dan produk.csv ke folder toko (timpa yang lama):
-  cp ~/storage/downloads/config.js ~/storage/downloads/produk.csv ~/toko-digital/
-  Kalau nama unduhan jadi "config (1).js", ganti dulu namanya.
-- Untuk toko online, unggah ulang kedua file itu ke hosting.
-- admin.html tidak bisa mengubah toko online secara langsung.
-- Kalau sheetCSV diisi, produk diambil dari Sheets, bukan produk.csv.
-
-VERSI 4
-- Promo, jam buka, dan jam tutup diisi lewat admin.html.
-- Riwayat tersimpan di HP pembeli, berisi pesanan yang dibawa ke WhatsApp
-  (belum tentu sudah dikirim atau dibayar).
-
-VERSI 5
-- Status produk: ada, laris, atau habis.
-- Bagikan toko baru berguna setelah toko online (link localhost tidak bisa dibuka orang lain).
-
-VERSI 6 - TOMBOL SIMPAN
-- Buat token khusus: GitHub > Settings > Developer settings >
-  Personal access tokens > Fine-grained tokens > Generate new token.
-  Repository access: Only select repositories > toko-digital.
-  Permissions > Repository permissions > Contents: Read and write.
-- Buka admin.html, ubah data, tempel token, tekan Simpan.
-- Simpan mengubah repo di GitHub, bukan file di HP.
-  Sebelum push dari Termux, jalankan: git pull
-- Jangan berikan token ke orang lain.
-
-VERSI 7
-- Nomor HP dicek formatnya. Nama operator hanya perkiraan dari awalan nomor.
-- Tiap pesanan punya kode. Riwayat punya tombol Pesan lagi.
-
-VERSI 8
-- Toko: menu bawah, halaman favorit/riwayat/bantuan, harga coret, kode promo, catatan.
-- Admin: tab, cari, gandakan produk, ubah semua harga (%), kode promo.
-- Kode promo tersimpan di config.js yang bisa dibaca umum, jadi bukan rahasia.
-  Cek total pesanan sebelum menerima pembayaran.
-
-VERSI 9 - STRUK DAN REKAP
-- Di admin, tab "Struk & rekap": tempel pesan WhatsApp, cek, catat.
-- Rekap hanya tersimpan di browser HP itu. Unduh CSV sebagai cadangan.
-
-VERSI 10
-- Toko bisa dipasang: menu Chrome > Tambahkan ke layar utama.
-- Saat offline yang tampil data terakhir. Kirim pesanan tetap butuh internet.
-- Nama dan warna aplikasi terpasang diubah di manifest.json.
+FLASH SALE
+- Isi "Harga flash sale" di produk dan waktu berakhir di Info toko.
+- Setelah waktunya habis, harga kembali normal otomatis.
+- Waktu mengikuti jam di HP pengunjung.

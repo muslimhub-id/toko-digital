@@ -73,7 +73,9 @@ function kartuProduk(p) {
   kartu.append(buat("div", lambang(p.kategori), "lambang"));
   if (asli > p.harga) kartu.append(buat("span", `Hemat ${Math.max(1, Math.round((1 - p.harga / asli) * 100))}%`, "label"));
   else if (status === "laris") kartu.append(buat("span", "Laris", "label"));
+  if (p.flash) kartu.append(buat("span", "⚡ Flash sale", "label"));
   kartu.append(buat("div", p.nama, "nama"));
+  if (p.keterangan) kartu.append(buat("small", p.keterangan, "ket"));
   if (asli > p.harga) kartu.append(buat("div", rupiah(asli), "coret"));
   kartu.append(buat("div", rupiah(p.harga), "harga"));
   const suka = favorit.includes(p.nama);
@@ -104,6 +106,9 @@ function hitung() {
 }
 
 function isiKeranjang() {
+  $("samakan").hidden = keranjang.filter(perluHP).length < 2;
+  const nomor = baca("riwayat", []).flatMap((r) => r.barang || []).map((b) => b.isian).filter(hpSah);
+  $("nomorLama").replaceChildren(...[...new Set(nomor)].slice(0, 5).map((n) => new Option(n, n)));
   $("isi").replaceChildren(...keranjang.map((p, i) => {
     const d = buat("div", "", "baris");
     const hapus = buat("button", "Hapus", "polos");
@@ -112,6 +117,7 @@ function isiKeranjang() {
       if (!keranjang.length) $("keranjang").close();
     };
     const input = buat("input");
+    if (perluHP(p)) input.setAttribute("list", "nomorLama");
     input.placeholder = p.tujuan || "Keterangan";
     input.value = p.isian;
     const ket = buat("small", perluHP(p) ? ketHP(p.isian) : "");
@@ -150,6 +156,11 @@ $("kirim").onclick = () => {
   const rincian = keranjang.map((p, i) =>
     `${i + 1}. ${p.nama} - ${rupiah(p.harga)}\n   ${p.tujuan || "Keterangan"}: ${p.isian.trim()}`);
   const pesan = `Halo ${CONFIG.namaToko}, saya mau pesan:\nKode: ${kode}\n\n${rincian.join("\n")}\n${diskon ? `\nPromo ${diskon.kode}: -${rupiah(potongan())}` : ""}\nTotal: ${rupiah(total())}\nBayar via: ${$("bayar").value}${$("catatan").value.trim() ? `\nCatatan: ${$("catatan").value.trim()}` : ""}`;
+  keranjang = [];
+  diskon = null;
+  $("kupon").value = $("catatan").value = "";
+  hitung();
+  $("keranjang").close();
   location.href = `https://wa.me/${CONFIG.nomorWA}?text=${encodeURIComponent(pesan)}`;
 };
 
@@ -160,6 +171,10 @@ document.documentElement.style.setProperty("--warna", CONFIG.warna);
 fetch(CONFIG.sheetCSV || "produk.csv", { cache: "no-store" })
   .then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
   .then((t) => { produk = bacaCSV(t);
+    if (sisaFlash() > 0) produk = produk.map((p) => {
+      const f = Number((p.hargaflash || "").replace(/\D/g, ""));
+      return f && f < p.harga ? { ...p, harga: f, hargaasli: String(p.harga), flash: true } : p;
+    });
     keranjang = keranjang.flatMap((k) => {
       const p = produk.find((x) => x.nama === k.nama && x.status.toLowerCase() !== "habis");
       return p ? [{ ...p, isian: k.isian || "" }] : [];
@@ -274,3 +289,27 @@ $("pasang").onclick = async () => {
   $("pasang").hidden = true;
 };
 addEventListener("offline", () => toast("Offline: harga mungkin belum terbaru"));
+
+function sisaFlash() {
+  const akhir = Date.parse(CONFIG.flashSampai || "");
+  return akhir ? akhir - Date.now() : 0;
+}
+if (sisaFlash() > 0) {
+  const jalan = () => {
+    const s = Math.floor(sisaFlash() / 1000);
+    if (s <= 0) return location.reload();
+    const dua = (n) => String(n).padStart(2, "0");
+    const hari = Math.floor(s / 86400);
+    $("flash").textContent = `⚡ Flash sale berakhir ${hari ? hari + " hari " : ""}${dua(Math.floor(s / 3600) % 24)}:${dua(Math.floor(s / 60) % 60)}:${dua(s % 60)}`;
+  };
+  $("flash").hidden = false;
+  jalan();
+  setInterval(jalan, 1000);
+}
+$("samakan").onclick = () => {
+  const hp = keranjang.filter(perluHP);
+  if (!hp.length || !hpSah(hp[0].isian)) return toast("Isi nomor pertama dengan benar dulu");
+  hp.forEach((p) => (p.isian = hp[0].isian));
+  simpanKeranjang();
+  isiKeranjang();
+};

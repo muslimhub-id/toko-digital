@@ -53,6 +53,7 @@ textarea{width:100%;font:inherit;margin-top:4px;padding:12px;border-radius:14px;
       <label>Jam buka<input id="jamBuka" type="time"></label>
       <label>Jam tutup<input id="jamTutup" type="time"></label>
     </div>
+    <label>Flash sale berakhir (kosongkan kalau tidak ada)<input id="flashSampai" type="datetime-local"></label>
     <label>Warna<input id="warna" type="color"></label>
   </section>
   <section class="kotak" data-isi="produk">
@@ -91,8 +92,8 @@ textarea{width:100%;font:inherit;margin-top:4px;padding:12px;border-radius:14px;
 <script src="csv.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
-const kolom = ["kategori", "nama", "harga", "hargaasli", "tujuan", "status"];
-const bidang = ["namaToko", "slogan", "nomorWA", "warna", "promo", "jamBuka", "jamTutup"];
+const kolom = ["kategori", "nama", "harga", "hargaasli", "hargaflash", "keterangan", "tujuan", "status"];
+const bidang = ["namaToko", "slogan", "nomorWA", "warna", "promo", "jamBuka", "jamTutup", "flashSampai"];
 let cfg = { ...CONFIG }, produk = [], bayar = [], kupon = [], berubah = false;
 
 function elemen(tag, teks, kelas) {
@@ -112,7 +113,7 @@ function daftarItem(wadah, data, isian, judul, gambarUlang) {
       const l = elemen("label", teks);
       const e = elemen(pilihan ? "select" : "input");
       if (pilihan) e.append(...pilihan.map((o) => new Option(o, o)));
-      if (kunci === "harga" || kunci === "hargaasli" || kunci === "persen") e.inputMode = "numeric";
+      if (kunci === "harga" || kunci === "hargaasli" || kunci === "hargaflash" || kunci === "persen") e.inputMode = "numeric";
       e.value = item[kunci] || (pilihan ? pilihan[0] : "");
       e.oninput = () => { item[kunci] = e.value; s.textContent = judul(item); berubah = true; ringkas(); };
       l.append(e);
@@ -141,7 +142,7 @@ function daftarItem(wadah, data, isian, judul, gambarUlang) {
 
 function tampil() {
   daftarItem($("daftar"), produk,
-    [["kategori", "Kategori"], ["nama", "Nama produk"], ["harga", "Harga"], ["hargaasli", "Harga coret (opsional, untuk diskon)"], ["tujuan", "Data yang diminta (mis. Nomor HP)"], ["status", "Status", ["ada", "laris", "habis"]]],
+    [["kategori", "Kategori"], ["nama", "Nama produk"], ["harga", "Harga"], ["hargaasli", "Harga coret (opsional, untuk diskon)"], ["hargaflash", "Harga flash sale (opsional)"], ["keterangan", "Keterangan singkat (opsional)"], ["tujuan", "Data yang diminta (mis. Nomor HP)"], ["status", "Status", ["ada", "laris", "habis"]]],
     (p) => p.nama ? `${p.nama} · Rp${p.harga || "?"}` : "Produk baru", tampil);
   daftarItem($("bayar"), bayar, [["nama", "Nama"], ["info", "Keterangan / nomor tujuan"]],
     (m) => m.nama || "Cara bayar baru", tampil);
@@ -301,8 +302,11 @@ function periksa(p) {
   p.item.forEach((i) => {
     const asli = produk.find((x) => x.nama === i.nama);
     if (!asli) { masalah.push(i.nama + " tidak ada di daftar produk"); return; }
-    jumlah += angka(asli.harga);
-    if (angka(asli.harga) !== i.harga) masalah.push(`${i.nama}: di pesan ${rp(i.harga)}, di daftar ${rp(angka(asli.harga))}`);
+    const flash = angka(asli.hargaflash || "");
+    const pakaiFlash = flash && flash === i.harga && $("flashSampai").value;
+    jumlah += pakaiFlash ? flash : angka(asli.harga);
+    if (pakaiFlash && Date.parse($("flashSampai").value) < Date.now()) masalah.push(i.nama + ": harga flash, padahal flash sale sudah berakhir");
+    if (!pakaiFlash && angka(asli.harga) !== i.harga) masalah.push(`${i.nama}: di pesan ${rp(i.harga)}, di daftar ${rp(angka(asli.harga))}`);
     if (asli.status === "habis") masalah.push(i.nama + " berstatus habis");
   });
   if (p.promo) {
@@ -365,8 +369,9 @@ function tampilRekap() {
 $("unduhRekap").onclick = () => unduh("rekap.csv", ["kode,tanggal,total", ...bacaJual().map((x) => `${x.kode},${x.tanggal},${x.total}`)].join("\n") + "\n");
 tampilRekap();
 
+if (CONFIG.sheetCSV) $("pesan").textContent = "⚠️ Toko memakai Google Sheets: ubah produk di Sheets, bukan di sini.";
 const diPages = location.hostname.endsWith(".github.io");
-$("pemilik").value = diPages ? location.hostname.split(".")[0] : "muslimhub-id";
+$("pemilik").value = diPages ? location.hostname.split(".")[0] : "";
 $("repo").value = (diPages && location.pathname.split("/")[1]) || "toko-digital";
 
 // Situs butuh beberapa menit untuk berubah, jadi pakai simpanan terakhir yang masih baru
