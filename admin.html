@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pengaturan Toko</title>
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=12">
 <style>
 body{padding-bottom:130px}header{padding-bottom:22px}
 main{padding:0 16px}section{margin-bottom:12px}
@@ -220,6 +220,18 @@ async function kirim(nama, isi) {
   if (!hasil.ok) throw galat(hasil.status);
 }
 
+// Penyebab umum flash sale tidak muncul
+function cekFlash() {
+  const akhir = $("flashSampai").value;
+  const angkaSaja = (v) => Number(String(v || "").replace(/\D/g, ""));
+  const isi = produk.filter((p) => angkaSaja(p.hargaflash));
+  if (!akhir && !isi.length) return "";
+  if (!akhir) return "Flash sale belum jalan: isi waktu berakhir di tab Info toko.";
+  if (Date.parse(akhir) <= Date.now()) return "Flash sale tidak tampil: waktu berakhirnya sudah lewat.";
+  if (!isi.some((p) => angkaSaja(p.hargaflash) < angkaSaja(p.harga))) return "Belum ada produk dengan harga flash di bawah harga normal.";
+  return "";
+}
+
 $("simpan").onclick = async () => {
   try {
     const c = kumpulkan();
@@ -231,7 +243,8 @@ $("simpan").onclick = async () => {
     cfg = c;
     berubah = false;
     try { localStorage.setItem("adminTerakhir:" + location.pathname, JSON.stringify({ waktu: Date.now(), cfg: c, produk })); } catch {}
-    kabar("✅ Tersimpan. Toko berubah dalam beberapa menit.");
+    const peringatan = cekFlash();
+    kabar("✅ Tersimpan. Toko berubah dalam beberapa menit." + (peringatan ? " ⚠️ " + peringatan : ""));
   } catch (e) {
     kabar("❌ " + e.message);
   }
