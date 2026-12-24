@@ -61,6 +61,9 @@ function tampil() {
     .filter((p) => pilih === "Semua" || p.kategori === pilih)
     .filter((p) => `${p.nama} ${p.kategori}`.toLowerCase().includes(cari))
     .sort((a, b) => $("urut").value === "murah" ? a.harga - b.harga : $("urut").value === "mahal" ? b.harga - a.harga : 0);
+  const laris = produk.filter((p) => (p.status || "").toLowerCase() === "laris");
+  $("laris").hidden = !laris.length || halaman !== "beranda" || pilih !== "Semua" || !!cari;
+  $("rakLaris").replaceChildren(...laris.map(kartuProduk));
   $("jumlah").textContent = `${hasil.length} produk`;
   $("produk").replaceChildren(...(hasil.length ? hasil.map(kartuProduk)
     : [buat("p", halaman === "favorit" ? "Belum ada favorit. Ketuk ☆ di produk." : "Produk tidak ditemukan.", "kosong")]));
@@ -70,11 +73,14 @@ function kartuProduk(p) {
   const kartu = buat("div", "", "kartu");
   const status = (p.status || "").toLowerCase();
   const asli = Number((p.hargaasli || "").replace(/\D/g, ""));
-  kartu.append(buat("div", lambang(p.kategori), "lambang"));
+  kartu.append(gambarProduk(p));
+  kartu.onclick = (e) => { if (!e.target.closest("button")) bukaDetail(p); };
   if (asli > p.harga) kartu.append(buat("span", `Hemat ${Math.max(1, Math.round((1 - p.harga / asli) * 100))}%`, "label"));
   else if (status === "laris") kartu.append(buat("span", "Laris", "label"));
   if (p.flash) kartu.append(buat("span", "⚡ Flash sale", "label"));
-  kartu.append(buat("div", p.nama, "nama"));
+  const judul = buat("button", p.nama, "nama judul");
+  judul.onclick = () => bukaDetail(p);
+  kartu.append(judul);
   if (p.keterangan) kartu.append(buat("small", p.keterangan, "ket"));
   if (asli > p.harga) kartu.append(buat("div", rupiah(asli), "coret"));
   kartu.append(buat("div", rupiah(p.harga), "harga"));
@@ -89,7 +95,7 @@ function kartuProduk(p) {
   const habis = status === "habis";
   const b = buat("button", habis ? "Habis" : "+ Tambah");
   b.disabled = habis;
-  b.onclick = () => { keranjang.push({ ...p, isian: "" }); hitung(); toast(p.nama + " ditambahkan"); };
+  b.onclick = () => tambahKeranjang(p);
   kartu.append(f, b);
   return kartu;
 }
@@ -191,7 +197,14 @@ $("tema").onclick = () => {
   document.documentElement.dataset.tema = tema;
   tulis("tema", tema);
 };
-if (CONFIG.promo) { $("promo").textContent = "🔥 " + CONFIG.promo; $("promo").hidden = false; }
+const daftarPromo = String(CONFIG.promo || "").split("|").map((t) => t.trim()).filter(Boolean);
+if (daftarPromo.length) {
+  let ke = 0;
+  const geser = () => ($("promo").textContent = "🔥 " + daftarPromo[ke++ % daftarPromo.length]);
+  geser();
+  $("promo").hidden = false;
+  if (daftarPromo.length > 1) setInterval(geser, 4000);
+}
 if (CONFIG.jamBuka && CONFIG.jamTutup) {
   // jam mengikuti jam di HP pengunjung
   const kini = new Date().toTimeString().slice(0, 5);
@@ -313,3 +326,30 @@ $("samakan").onclick = () => {
   simpanKeranjang();
   isiKeranjang();
 };
+
+function gambarProduk(p) {
+  const kotak = buat("div", lambang(p.kategori), "lambang");
+  if (p.gambar) {
+    const img = buat("img");
+    img.alt = "";
+    img.onload = () => kotak.replaceChildren(img);
+    img.src = p.gambar; // kalau gagal dimuat, ikon tetap tampil
+  }
+  return kotak;
+}
+function tambahKeranjang(p) {
+  keranjang.push({ ...p, isian: "" });
+  hitung();
+  toast(p.nama + " ditambahkan");
+}
+function bukaDetail(p) {
+  const habis = (p.status || "").toLowerCase() === "habis";
+  $("isiDetail").replaceChildren(gambarProduk(p), buat("h2", p.nama), buat("p", p.kategori, "ket"),
+    buat("p", rupiah(p.harga), "harga"), buat("p", p.keterangan || "Belum ada keterangan."),
+    buat("p", "Data yang perlu diisi: " + (p.tujuan || "Keterangan"), "ket"));
+  $("tambahDetail").textContent = habis ? "Habis" : "+ Tambah ke pesanan";
+  $("tambahDetail").disabled = habis;
+  $("tambahDetail").onclick = () => { $("detail").close(); tambahKeranjang(p); };
+  $("detail").showModal();
+}
+$("tutupDetail").onclick = () => $("detail").close();

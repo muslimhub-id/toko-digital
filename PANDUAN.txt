@@ -28,3 +28,9 @@ FLASH SALE
 - Isi "Harga flash sale" di produk dan waktu berakhir di Info toko.
 - Setelah waktunya habis, harga kembali normal otomatis.
 - Waktu mengikuti jam di HP pengunjung.
+
+VERSI 13
+- Beberapa teks promo: pisahkan dengan | dan akan bergantian.
+- Status "laris" muncul di rak Terlaris. Ketuk produk untuk detail.
+- Foto produk: isi link gambar https di admin. Pakai gambar yang boleh kamu gunakan.
+- Harga modal dan rekap hanya di HP itu. Pakai tombol Cadangkan.

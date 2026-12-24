@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="ikon-192.png">
 <meta name="theme-color" content="#0f766e">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 <header><div class="wadah atas">
@@ -20,6 +20,7 @@
     <div id="promo" hidden></div>
     <div id="flash" hidden></div>
     <div id="kategori" class="chip"></div>
+    <section id="laris" hidden><h2>🔥 Terlaris</h2><div id="rakLaris" class="rak"></div></section>
     <div class="alatbar"><span id="jumlah"></span>
       <select id="urut" aria-label="Urutkan"><option value="">Urutan biasa</option><option value="murah">Termurah</option><option value="mahal">Termahal</option></select>
     </div>
@@ -56,8 +57,13 @@
   <button id="kirim">Pesan lewat WhatsApp</button>
   <button id="tutup" class="polos">Tutup</button>
 </dialog>
+<dialog id="detail">
+  <div id="isiDetail"></div>
+  <button id="tambahDetail"></button>
+  <button id="tutupDetail" class="polos">Tutup</button>
+</dialog>
 <script src="config.js"></script>
 <script src="csv.js"></script>
-<script src="app.js?v=12"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>
