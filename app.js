@@ -13,6 +13,23 @@ function tulis(kunci, nilai) {
 const daftarAman = (k) => { const v = baca(k, []); return Array.isArray(v) ? v : []; };
 
 let produk = [], pilih = "Semua", halaman = "beranda", diskon = null, sudahDimuat = false;
+let pilihMerek = "";
+// Merek dikenali dari nama produk; tanda pendek dipakai sebagai ikon (bukan logo)
+const MEREK = [["Telkomsel", /\btelkomsel\b/i, "TS", "#dc2626"], ["Indosat", /\b(indosat|im3)\b/i, "IM3", "#ca8a04"],
+  ["XL", /\bxl\b/i, "XL", "#1d4ed8"], ["Axis", /\baxis\b/i, "AX", "#7e22ce"], ["Tri", /\btri\b/i, "3", "#0f172a"],
+  ["Smartfren", /\bsmartfren\b/i, "SF", "#db2777"], ["Mobile Legends", /mobile legends/i, "ML", "#1e3a8a"],
+  ["Free Fire", /free fire/i, "FF", "#c2410c"], ["PUBG", /pubg/i, "PUBG", "#854d0e"], ["Roblox", /roblox/i, "RBX", "#374151"],
+  ["Genshin", /genshin/i, "GI", "#0e7490"], ["Valorant", /valorant/i, "VAL", "#be123c"]];
+const merekDari = (p) => MEREK.find(([, pola]) => pola.test(p.nama));
+function nomorDicari() {
+  const n = $("cari").value.replace(/[\s.-]/g, "").replace(/^\+?62/, "0");
+  return /^08\d{2,11}$/.test(n) ? n : "";
+}
+const operatorDari = (n) => (OPERATOR.find(([, pola]) => pola.test(n)) || [])[0];
+const bedaOperator = (p, v) => {
+  const m = perluHP(p) && merekDari(p), o = hpSah(v) && operatorDari(rapikanHP(v));
+  return !!(m && o && m[0] !== o);
+};
 let keranjang = daftarAman("keranjang"), favorit = daftarAman("favorit");
 
 function buat(tag, teks, kelas) {
@@ -75,11 +92,13 @@ const diskonan = (p) => angka(p.hargaasli) > p.harga;
 
 /* ---------- daftar produk ---------- */
 function gambarProduk(p) {
-  const kotak = buat("div", lambang(p.kategori), "lambang");
+  const m = merekDari(p);
+  const kotak = buat("div", m ? m[2] : lambang(p.kategori), "lambang");
+  if (m) { kotak.classList.add("tanda"); kotak.style.background = m[3]; }
   if (p.gambar) {
     const img = buat("img");
     img.alt = "";
-    img.onload = () => kotak.replaceChildren(img);
+    img.onload = () => { kotak.style.background = ""; kotak.replaceChildren(img); };
     img.src = p.gambar;
   }
   return kotak;
@@ -114,15 +133,27 @@ function tampil() {
   if (!kategori.includes(pilih)) pilih = "Semua";
   $("kategori").replaceChildren(...kategori.map((k) =>
     tombol(k === "Semua" ? k : k === "Diskon" ? "🏷️ Diskon" : `${lambang(k)} ${k}`, () => { pilih = k; tampil(); }, k === pilih ? "aktif" : "")));
-  const cari = $("cari").value.trim().toLowerCase();
+  const nomor = nomorDicari();
+  const operator = nomor && operatorDari(nomor);
+  const cari = nomor ? "" : $("cari").value.trim().toLowerCase();
+  const merek = MEREK.filter((m) => produk.some((p) => merekDari(p) === m && (pilih === "Semua" || p.kategori === pilih)));
+  if (!merek.some((m) => m[0] === pilihMerek)) pilihMerek = "";
+  $("merek").hidden = pilih === "Semua" || pilih === "Diskon" || merek.length < 2;
+  if ($("merek").hidden) pilihMerek = "";
+  $("merek").replaceChildren(...["", ...merek.map((m) => m[0])].map((n) =>
+    tombol(n || "Semua merek", () => { pilihMerek = n; tampil(); }, n === pilihMerek ? "aktif" : "")));
+  $("infoNomor").hidden = !nomor;
+  $("infoNomor").textContent = operator ? `Menampilkan produk ${operator} (perkiraan dari awalan nomor)` : "Operator belum dikenali";
   const urut = $("urut").value;
   const hasil = produk
     .filter((p) => halaman !== "favorit" || favorit.includes(p.nama))
     .filter((p) => pilih === "Semua" || (pilih === "Diskon" ? diskonan(p) : p.kategori === pilih))
     .filter((p) => !$("tersedia").checked || !habis(p))
+    .filter((p) => !pilihMerek || merekDari(p)?.[0] === pilihMerek)
+    .filter((p) => !nomor || (perluHP(p) && merekDari(p)?.[0] === operator))
     .filter((p) => `${p.nama} ${p.kategori} ${p.keterangan || ""}`.toLowerCase().includes(cari))
     .sort((a, b) => urut === "murah" ? a.harga - b.harga : urut === "mahal" ? b.harga - a.harga : urut === "az" ? a.nama.localeCompare(b.nama, "id") : 0);
-  const utama = halaman === "beranda" && pilih === "Semua" && !cari;
+  const utama = halaman === "beranda" && pilih === "Semua" && !cari && !nomor;
   const laris = produk.filter((p) => statusP(p) === "laris");
   $("laris").hidden = !utama || !laris.length;
   $("rakLaris").replaceChildren(...laris.map(kartuProduk));
@@ -167,7 +198,8 @@ function hitung() {
   $("total").textContent = (diskon ? `Diskon ${diskon.kode}: -${rupiah(potongan())} · ` : "") + "Total: " + rupiah(total());
 }
 function tambahKeranjang(p) {
-  keranjang.push({ ...p, isian: "" });
+  const nomor = nomorDicari();
+  keranjang.push({ ...p, isian: perluHP(p) && hpSah(nomor) ? nomor : "" });
   hitung();
   toast(p.nama + " ditambahkan");
 }
@@ -179,13 +211,14 @@ function isiKeranjang() {
   $("isi").replaceChildren(...(keranjang.length ? keranjang.map((p, i) => {
     const d = buat("div", "", "baris");
     const input = buat("input");
-    const ket = buat("small", perluHP(p) ? ketHP(p.isian) : "", "ket");
+    const isiKet = () => ketHP(p.isian) + (bedaOperator(p, p.isian) ? " ⚠️ Tidak cocok dengan produk ini" : "");
+    const ket = buat("small", perluHP(p) ? isiKet() : "", "ket");
     input.placeholder = p.tujuan || "Keterangan";
     input.value = p.isian;
     if (perluHP(p)) { input.inputMode = "tel"; input.setAttribute("list", "nomorLama"); }
     input.oninput = () => {
       p.isian = input.value;
-      if (perluHP(p)) ket.textContent = ketHP(p.isian);
+      if (perluHP(p)) ket.textContent = isiKet();
       tulis("keranjang", keranjang);
     };
     d.append(buat("span", `${p.nama} - ${rupiah(p.harga)}`),
@@ -249,6 +282,8 @@ $("kirim").onclick = () => {
   if (keranjang.some((p) => !p.isian.trim())) return alert("Isi data tujuan untuk semua produk dulu.");
   const salah = keranjang.find((p) => perluHP(p) && !hpSah(p.isian));
   if (salah) return alert("Cek lagi nomor HP untuk " + salah.nama);
+  const beda = keranjang.find((p) => bedaOperator(p, p.isian));
+  if (beda && !confirm(`Nomor ${beda.isian} sepertinya bukan ${merekDari(beda)[0]}. Tetap pesan ${beda.nama}?`)) return;
   const kode = "TD" + Date.now().toString(36).slice(-6).toUpperCase();
   const rincian = keranjang.map((p, i) => `${i + 1}. ${p.nama} - ${rupiah(p.harga)}\n   ${p.tujuan || "Keterangan"}: ${p.isian.trim()}`);
   const catatan = $("catatan").value.trim();
@@ -366,7 +401,7 @@ function tampilCariLama() {
 $("cari").oninput = tampil;
 $("cari").onchange = () => {
   const t = $("cari").value.trim();
-  if (t.length < 2) return;
+  if (t.length < 2 || nomorDicari()) return;
   tulis("cariLama", [t, ...daftarAman("cariLama").filter((x) => x !== t)].slice(0, 4));
   tampilCariLama();
 };

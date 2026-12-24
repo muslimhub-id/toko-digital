@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="ikon-192.png">
 <meta name="theme-color" content="#0f766e">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
 <header><div class="wadah atas">
@@ -16,11 +16,13 @@
 </div></header>
 <main>
   <div id="beranda">
-    <input id="cari" class="cari" type="search" placeholder="Cari pulsa, voucher..." aria-label="Cari produk" enterkeyhint="search">
+    <input id="cari" class="cari" type="search" placeholder="Cari produk atau ketik nomor HP..." aria-label="Cari produk" enterkeyhint="search">
     <div id="cariLama" class="chip" hidden></div>
     <div id="promo" hidden></div>
     <div id="flash" hidden></div>
     <div id="kategori" class="chip"></div>
+    <div id="merek" class="chip" hidden></div>
+    <p id="infoNomor" class="ket" hidden></p>
     <section id="laris" hidden><h2>🔥 Terlaris</h2><div id="rakLaris" class="rak"></div></section>
     <section id="dilihat" hidden><h2>👀 Baru dilihat</h2><div id="rakDilihat" class="chip"></div></section>
     <div class="alatbar"><span id="jumlah"></span>
@@ -81,6 +83,6 @@
 </dialog>
 <script src="config.js"></script>
 <script src="csv.js"></script>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>

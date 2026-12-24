@@ -41,3 +41,8 @@ bagikan produk, pencarian terakhir, tombol +1, buku nomor, pilihan warna,
 teks besar.
 ADMIN: ringkasan, ubah stok cepat, filter, atur urutan, impor CSV, ubah harga
 per kategori, salin daftar harga, balasan cepat, urungkan hapus, mode gelap.
+
+VERSI 15
+- katalog-produk.csv: impor lewat admin > Produk > Impor. Daftar lama diganti.
+  Semua harga hanya CONTOH, sesuaikan dengan modal supplier.
+- Merek dikenali dari nama produk (misalnya "Pulsa Tri 10.000").
