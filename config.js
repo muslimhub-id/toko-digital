@@ -23,5 +23,5 @@ const CONFIG = {
   "jamBuka": "",
   "jamTutup": "",
   "kupon": [],
-  "flashSampai": ""
+  "flashSampai": "2026-12-25T08:15"
 };
