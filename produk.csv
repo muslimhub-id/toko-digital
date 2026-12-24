@@ -1,9 +1,9 @@
-kategori,nama,harga,hargaasli,tujuan,status
-"Pulsa","Pulsa 10.000","12000","3000","Nomor HP","ada"
-"Pulsa","Pulsa 25.000","27000","","Nomor HP","ada"
-"Pulsa","Pulsa 50.000","52000","","Nomor HP","ada"
-"Paket Data","Data 5 GB 30 hari","35000","","Nomor HP","ada"
-"Paket Data","Data 10 GB 30 hari","60000","","Nomor HP","habis"
-"Voucher Game","Mobile Legends 86 Diamond","23000","","ID dan Zone ID","ada"
-"Voucher Game","Free Fire 140 Diamond","20000","","ID Game","ada"
-"Voucher Game","Roblox 80 Robux","18000","","Username","ada"
+kategori,nama,harga,hargaasli,hargaflash,keterangan,tujuan,status
+"Pulsa","Pulsa 10.000","12000","3000","5000","","Nomor HP","ada"
+"Pulsa","Pulsa 25.000","27000","","","","Nomor HP","ada"
+"Pulsa","Pulsa 50.000","52000","","","","Nomor HP","ada"
+"Paket Data","Data 5 GB 30 hari","35000","","","","Nomor HP","ada"
+"Paket Data","Data 10 GB 30 hari","60000","","","","Nomor HP","habis"
+"Voucher Game","Mobile Legends 86 Diamond","23000","","","","ID dan Zone ID","ada"
+"Voucher Game","Free Fire 140 Diamond","20000","","","","ID Game","ada"
+"Voucher Game","Roblox 80 Robux","18000","","","","Username","ada"
