@@ -34,3 +34,10 @@ VERSI 13
 - Status "laris" muncul di rak Terlaris. Ketuk produk untuk detail.
 - Foto produk: isi link gambar https di admin. Pakai gambar yang boleh kamu gunakan.
 - Harga modal dan rekap hanya di HP itu. Pakai tombol Cadangkan.
+
+VERSI 14
+TOKO: filter Diskon dan Tersedia, urut A-Z, tampilan daftar, baru dilihat,
+bagikan produk, pencarian terakhir, tombol +1, buku nomor, pilihan warna,
+teks besar.
+ADMIN: ringkasan, ubah stok cepat, filter, atur urutan, impor CSV, ubah harga
+per kategori, salin daftar harga, balasan cepat, urungkan hapus, mode gelap.
