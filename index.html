@@ -7,27 +7,30 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="ikon-192.png">
 <meta name="theme-color" content="#0f766e">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
 <header><div class="wadah atas">
-  <div><h1 id="nama"></h1><p id="slogan"></p><span id="status" hidden></span></div>
+  <div><small id="sapaan"></small><h1 id="nama"></h1><p id="slogan"></p><span id="status" hidden></span></div>
   <button id="tema" class="kaca" aria-label="Ganti tema">🌓</button>
 </div></header>
 <main>
   <div id="beranda">
     <input id="cari" class="cari" type="search" placeholder="Cari produk atau ketik nomor HP..." aria-label="Cari produk" enterkeyhint="search">
     <div id="cariLama" class="chip" hidden></div>
+    <div id="panduan" class="kotak" hidden><b>Baru di sini?</b><p class="ket">Pilih produk, isi nomor tujuan, lalu kirim lewat WhatsApp.</p><button id="mengerti">Mengerti</button></div>
     <div id="promo" hidden></div>
     <div id="flash" hidden></div>
     <div id="kategori" class="chip"></div>
     <div id="merek" class="chip" hidden></div>
     <p id="infoNomor" class="ket" hidden></p>
     <section id="laris" hidden><h2>🔥 Terlaris</h2><div id="rakLaris" class="rak"></div></section>
+    <section id="sering" hidden><h2>🔁 Sering kamu beli</h2><div id="rakSering" class="chip"></div></section>
     <section id="dilihat" hidden><h2>👀 Baru dilihat</h2><div id="rakDilihat" class="chip"></div></section>
     <div class="alatbar"><span id="jumlah"></span>
       <label style="margin:0"><input id="tersedia" type="checkbox"> Tersedia</label>
       <select id="urut" aria-label="Urutkan"><option value="">Urutan biasa</option><option value="murah">Termurah</option><option value="mahal">Termahal</option><option value="az">Nama A-Z</option></select>
+      <select id="rentang" aria-label="Rentang harga"><option value="">Semua harga</option><option value="0-20000">Sampai 20rb</option><option value="20001-50000">20rb - 50rb</option><option value="50001-999999999">Di atas 50rb</option></select>
       <button id="bentuk" class="polos" aria-label="Ganti tampilan kisi atau daftar">☰</button>
     </div>
     <div id="produk" class="grid"><div class="rangka"></div><div class="rangka"></div><div class="rangka"></div><div class="rangka"></div></div>
@@ -42,7 +45,8 @@
     </div>
     <h2>Tampilan</h2>
     <div class="kotak"><p class="ket">Warna</p><div id="aksen" class="sebaris warna-pilih"></div>
-      <label><input id="besar" type="checkbox"> Teks lebih besar</label></div>
+      <label><input id="besar" type="checkbox"> Teks lebih besar</label>
+      <label><input id="hemat" type="checkbox"> Hemat data (tanpa foto produk)</label></div>
     <h2>Bantuan</h2>
     <details><summary>Cara pesan</summary><ol><li>Pilih produk.</li><li>Isi nomor atau ID tujuan.</li><li>Pilih cara bayar, lalu kirim lewat WhatsApp.</li><li>Tunggu balasan penjual.</li></ol></details>
     <details><summary>Kapan pesanan diproses?</summary><p>Setelah penjual mengecek pembayaran, pada jam buka toko.</p></details>
@@ -72,17 +76,20 @@
   <img id="qris" alt="Kode QRIS" hidden>
   <label>Catatan (opsional)<input id="catatan"></label>
   <button id="kirim">Pesan lewat WhatsApp</button>
+  <button id="salinRingkas" class="polos">Salin ringkasan</button>
   <button id="kosongkan" class="polos">Kosongkan pesanan</button>
   <button id="tutup" class="polos">Tutup</button>
 </dialog>
 <dialog id="detail">
   <div id="isiDetail"></div>
   <button id="tambahDetail"></button>
+  <button id="tanyaProduk" class="polos">Tanya produk ini</button>
   <button id="bagiProduk" class="polos">Bagikan produk ini</button>
   <button id="tutupDetail" class="polos">Tutup</button>
 </dialog>
 <script src="config.js"></script>
 <script src="csv.js"></script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=20"></script>
+<script src="ekstra-toko.js?v=20"></script>
 </body>
 </html>

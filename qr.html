@@ -1,20 +1,106 @@
 <!doctype html>
 <html lang="id">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Buat QR</title>
-<style>body{font-family:system-ui;text-align:center;padding:20px}input,button{font:inherit;padding:10px;width:100%;max-width:400px;margin:4px}#qr img,#qr canvas{margin:20px auto}@media print{.no{display:none}}</style></head>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Poster QR dan Daftar Harga</title>
+<link rel="stylesheet" href="style.css?v=20">
+<style>
+body{padding-bottom:30px}main{padding:16px}
+#poster{width:100%;border-radius:16px;box-shadow:var(--bayang);display:block;margin:12px 0}
+#harga{background:#fff;color:#000;padding:16px;border-radius:12px}
+#harga h3{margin:14px 0 4px;border-bottom:2px solid #000}
+#harga div{display:flex;justify-content:space-between;gap:10px;padding:2px 0;break-inside:avoid;font-size:.9rem}
+@media print{header,.kotak,#poster{display:none!important}body,main{padding:0;margin:0;background:#fff;max-width:none}#harga{border-radius:0}
+body.cetakPoster #poster{display:block!important;box-shadow:none;border-radius:0;margin:0}body.cetakPoster #harga{display:none}}
+</style>
+</head>
 <body>
-<h2>Scan untuk lihat harga</h2>
-<div class="no"><input id="url" placeholder="Tempel link toko, contoh https://..."><button id="go">Buat QR</button></div>
-<div id="qr"></div>
-<button class="no" onclick="print()">Cetak</button>
+<header><h1>Poster dan daftar harga</h1><p><a href="admin.html" style="color:#fff">Kembali ke admin</a></p></header>
+<main>
+  <div class="kotak">
+    <label>Link toko<input id="url"></label>
+    <label>Tulisan ajakan<input id="ajakan" value="Scan untuk pesan" maxlength="30"></label>
+    <button id="go">Buat poster</button>
+    <button id="unduh" class="polos" hidden>Unduh poster (PNG)</button>
+    <button id="cetakPoster" class="polos" hidden>Cetak poster</button>
+    <button id="cetakHarga" class="polos">Cetak daftar harga</button>
+    <p id="pesan" role="status"></p>
+  </div>
+  <canvas id="poster" width="1240" height="1754" hidden></canvas>
+  <div id="qr" hidden></div>
+  <div id="harga"></div>
+</main>
+<script src="config.js"></script>
+<script src="csv.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
-document.getElementById("go").onclick = () => {
-  const u = document.getElementById("url").value.trim();
-  if (!u) return;
-  const box = document.getElementById("qr");
-  box.innerHTML = "";
-  new QRCode(box, { text: u, width: 260, height: 260 });
+const $ = (id) => document.getElementById(id);
+const warna = CONFIG.warna || "#0f766e";
+document.documentElement.style.setProperty("--warna", warna);
+$("url").value = new URL("./", location.href).href;
+
+// Tulisan panjang dikecilkan supaya muat
+function tulis(c, teks, y, ukuran, tebal = "bold") {
+  do { c.font = `${tebal} ${ukuran}px system-ui, sans-serif`; ukuran -= 2; }
+  while (c.measureText(teks).width > 1100 && ukuran > 20);
+  c.fillText(teks, 620, y);
+}
+
+$("go").onclick = () => {
+  const url = $("url").value.trim();
+  if (!url) return ($("pesan").textContent = "Isi link toko dulu.");
+  if (typeof QRCode === "undefined") return ($("pesan").textContent = "Pembuat QR gagal dimuat. Cek internet lalu muat ulang.");
+  $("qr").replaceChildren();
+  new QRCode($("qr"), { text: url, width: 800, height: 800, correctLevel: QRCode.CorrectLevel.M });
+  const kode = $("qr").querySelector("canvas");
+  if (!kode) return ($("pesan").textContent = "QR tidak bisa dibuat di browser ini.");
+  const c = $("poster").getContext("2d");
+  c.textAlign = "center";
+  c.fillStyle = "#fff"; c.fillRect(0, 0, 1240, 1754);
+  c.fillStyle = warna; c.fillRect(0, 0, 1240, 380); c.fillRect(0, 1550, 1240, 204);
+  c.fillStyle = "#fff";
+  tulis(c, CONFIG.namaToko, 200, 96);
+  tulis(c, CONFIG.slogan || "", 290, 44, "normal");
+  c.fillStyle = "#111";
+  tulis(c, $("ajakan").value, 500, 80);
+  c.imageSmoothingEnabled = false;
+  c.drawImage(kode, 220, 570, 800, 800);
+  tulis(c, "Pilih produk, lalu kirim lewat WhatsApp", 1470, 44, "normal");
+  c.fillStyle = "#fff";
+  tulis(c, "Pulsa • Paket Data • Voucher Game", 1672, 50);
+  $("poster").hidden = $("unduh").hidden = $("cetakPoster").hidden = false;
+  $("pesan").textContent = "Scan dulu dari HP lain sebelum dicetak banyak.";
 };
+$("unduh").onclick = () => $("poster").toBlob((b) => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(b);
+  a.download = "poster-qr.png";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+$("cetakPoster").onclick = () => { document.body.classList.add("cetakPoster"); print(); };
+$("cetakHarga").onclick = () => { document.body.classList.remove("cetakPoster"); print(); };
+
+function daftarHarga(produk) {
+  const el = (tag, teks) => { const e = document.createElement(tag); e.textContent = teks; return e; };
+  const isi = [el("h2", "Daftar harga " + CONFIG.namaToko), el("small", "Per " + new Date().toLocaleDateString("id-ID"))];
+  const grup = {};
+  produk.filter((p) => (p.status || "").toLowerCase() !== "habis").forEach((p) => (grup[p.kategori || "Lainnya"] ||= []).push(p));
+  Object.entries(grup).forEach(([nama, daftar]) => {
+    isi.push(el("h3", nama));
+    daftar.forEach((p) => {
+      const b = document.createElement("div");
+      b.append(el("span", p.nama), el("span", "Rp" + p.harga.toLocaleString("id-ID")));
+      isi.push(b);
+    });
+  });
+  $("harga").replaceChildren(...isi);
+}
+fetch(CONFIG.sheetCSV || "produk.csv", { cache: "no-store" })
+  .then((r) => { if (!r.ok) throw new Error(); return r.text(); })
+  .then((t) => daftarHarga(bacaCSV(t)))
+  .catch(() => ($("harga").textContent = "Daftar harga gagal dimuat."));
 </script>
-</body></html>
+</body>
+</html>

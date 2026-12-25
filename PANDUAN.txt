@@ -52,3 +52,23 @@ VERSI 16
 - Pakai hanya QRIS merchant milik toko sendiri.
 - Produk > filter > "Tandai yang tampil" untuk ubah stok massal.
 - Pesanan > Harga modal > Atur harga jual = modal + untung.
+
+VERSI 17
+- qr.html: poster QR siap cetak (unduh PNG) dan cetak daftar harga.
+  Harga di daftar cetak adalah harga normal, bukan harga flash sale.
+
+VERSI 18 - KASIR
+- Tab Kasir: penjualan di tempat, kembalian, struk, bon, pengeluaran.
+- Omzet bon sudah dihitung saat dicatat. Tombol Lunas hanya menghapus bon.
+- Semua catatan kasir hanya ada di HP itu. Cadangkan rutin lewat tab Pesanan.
+
+VERSI 19
+TOKO: sapaan, panduan pemula, filter harga, sering dibeli, produk serupa,
+tanya produk, salin ringkasan, urungkan hapus, tanya status / hapus riwayat,
+hemat data.
+ADMIN: target harian, banding kemarin, cek toko, cari transaksi, filter tanggal,
+diskon kasir, uang cepat, batalkan penjualan, cicil bon, salin tagihan.
+
+VERSI 20
+- 20 fitur tambahan toko (ekstra-toko.js) dan 20 alat admin (ekstra-admin.js,
+  di tab Alat). Data alat admin hanya tersimpan di HP itu.

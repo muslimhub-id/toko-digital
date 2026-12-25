@@ -13,7 +13,7 @@ function tulis(kunci, nilai) {
 const daftarAman = (k) => { const v = baca(k, []); return Array.isArray(v) ? v : []; };
 
 let produk = [], pilih = "Semua", halaman = "beranda", diskon = null, sudahDimuat = false;
-let pilihMerek = "", batas = 20, saringanLama = "";
+let terhapus = null, pilihMerek = "", batas = 20, saringanLama = "";
 // Merek dikenali dari nama produk; tanda pendek dipakai sebagai ikon (bukan logo)
 const MEREK = [["Telkomsel", /\btelkomsel\b/i, "TS", "#dc2626"], ["Indosat", /\b(indosat|im3)\b/i, "IM3", "#ca8a04"],
   ["XL", /\bxl\b/i, "XL", "#1d4ed8"], ["Axis", /\baxis\b/i, "AX", "#7e22ce"], ["Tri", /\btri\b/i, "3", "#0f172a"],
@@ -95,7 +95,7 @@ function gambarProduk(p) {
   const m = merekDari(p);
   const kotak = buat("div", m ? m[2] : lambang(p.kategori), "lambang");
   if (m) { kotak.classList.add("tanda"); kotak.style.background = m[3]; }
-  if (p.gambar) {
+  if (p.gambar && !baca("hemat", false)) {
     const img = buat("img");
     img.alt = "";
     img.onload = () => { kotak.style.background = ""; kotak.replaceChildren(img); };
@@ -149,6 +149,7 @@ function tampil() {
     .filter((p) => halaman !== "favorit" || favorit.includes(p.nama))
     .filter((p) => pilih === "Semua" || (pilih === "Diskon" ? diskonan(p) : p.kategori === pilih))
     .filter((p) => !$("tersedia").checked || !habis(p))
+    .filter((p) => { if (!$("rentang").value) return true; const [a, z] = $("rentang").value.split("-").map(Number); return p.harga >= a && p.harga <= z; })
     .filter((p) => !pilihMerek || merekDari(p)?.[0] === pilihMerek)
     .filter((p) => !nomor || (perluHP(p) && merekDari(p)?.[0] === operator))
     .filter((p) => `${p.nama} ${p.kategori} ${p.keterangan || ""}`.toLowerCase().includes(cari))
@@ -157,10 +158,15 @@ function tampil() {
   const laris = produk.filter((p) => statusP(p) === "laris");
   $("laris").hidden = !utama || !laris.length;
   $("rakLaris").replaceChildren(...laris.map(kartuProduk));
+  const kali = {};
+  daftarAman("riwayat").flatMap((r) => r.barang || []).forEach((x) => (kali[x.nama] = (kali[x.nama] || 0) + 1));
+  const sering = produk.filter((p) => kali[p.nama] >= 2 && !habis(p)).sort((a, b) => kali[b.nama] - kali[a.nama]).slice(0, 5);
+  $("sering").hidden = !utama || !sering.length;
+  $("rakSering").replaceChildren(...sering.map((p) => tombol(`+ ${p.nama}`, () => tambahKeranjang(p))));
   const dilihat = daftarAman("dilihat").map((n) => produk.find((p) => p.nama === n)).filter(Boolean);
   $("dilihat").hidden = !utama || !dilihat.length;
   $("rakDilihat").replaceChildren(...dilihat.map((p) => tombol(`${lambang(p.kategori)} ${p.nama}`, () => bukaDetail(p))));
-  const saringan = [halaman, pilih, pilihMerek, $("cari").value, urut, $("tersedia").checked].join("|");
+  const saringan = [halaman, pilih, pilihMerek, $("cari").value, urut, $("tersedia").checked, $("rentang").value].join("|");
   if (saringan !== saringanLama) { batas = 20; saringanLama = saringan; }
   $("jumlah").textContent = `${hasil.length} produk`;
   const daftar = baca("bentuk", "kisi") === "daftar";
@@ -176,6 +182,13 @@ function bukaDetail(p) {
   $("isiDetail").replaceChildren(gambarProduk(p), buat("h2", p.nama), buat("p", p.kategori, "ket"),
     buat("p", rupiah(p.harga), "harga"), buat("p", p.keterangan || "Belum ada keterangan."),
     buat("p", "Data yang perlu diisi: " + (p.tujuan || "Keterangan"), "ket"));
+  const serupa = produk.filter((x) => x.nama !== p.nama && x.kategori === p.kategori && merekDari(x) === merekDari(p) && !habis(x)).slice(0, 4);
+  if (serupa.length) {
+    const rak = buat("div", "", "chip");
+    rak.append(...serupa.map((x) => tombol(`${x.nama} · ${rupiah(x.harga)}`, () => bukaDetail(x))));
+    $("isiDetail").append(buat("p", "Produk serupa", "ket"), rak);
+  }
+  $("tanyaProduk").onclick = () => chatWA(`Halo ${CONFIG.namaToko}, saya mau tanya soal ${p.nama} (${rupiah(p.harga)}).`);
   $("tambahDetail").textContent = habis(p) ? "Habis" : "+ Tambah ke pesanan";
   $("tambahDetail").disabled = habis(p);
   $("tambahDetail").onclick = () => { $("detail").close(); tambahKeranjang(p); };
@@ -226,7 +239,7 @@ function isiKeranjang() {
     };
     d.append(buat("span", `${p.nama} - ${rupiah(p.harga)}`),
       tombol("+1", () => { keranjang.splice(i + 1, 0, { ...p, isian: "" }); hitung(); isiKeranjang(); }, "polos"),
-      tombol("Hapus", () => { keranjang.splice(i, 1); hitung(); isiKeranjang(); }, "polos"), input);
+      tombol("Hapus", () => { terhapus = { i, p }; keranjang.splice(i, 1); hitung(); isiKeranjang(); }, "polos"), input);
     if (kontak.length) {
       const s = buat("select");
       s.setAttribute("aria-label", "Pilih dari buku nomor");
@@ -237,6 +250,12 @@ function isiKeranjang() {
     d.append(ket);
     return d;
   }) : [buat("p", "Belum ada produk di pesanan.", "kosong")]));
+  if (terhapus) $("isi").append(tombol(`↩ Urungkan hapus ${terhapus.p.nama}`, () => {
+    keranjang.splice(terhapus.i, 0, terhapus.p);
+    terhapus = null;
+    hitung();
+    isiKeranjang();
+  }, "polos"));
   $("kirim").disabled = !keranjang.length;
 }
 function bukaKeranjang() {
@@ -298,6 +317,7 @@ $("kirim").onclick = () => {
     waktu: new Date().toLocaleString("id-ID"), item: keranjang.map((p) => p.nama).join(", "), total: total() });
   tulis("riwayat", riwayat.slice(0, 10));
   keranjang = [];
+  terhapus = null;
   diskon = null;
   $("kupon").value = $("catatan").value = "";
   hitung();
@@ -326,6 +346,11 @@ function tampilRiwayat() {
     const d = buat("div", "", "kotak");
     d.append(buat("pre", `${r.kode ? r.kode + " · " : ""}${r.waktu}\n${r.item}\n${rupiah(r.total)}`));
     if (r.barang) d.append(tombol("Pesan lagi", () => pesanLagi(r.barang)));
+    if (r.kode) d.append(tombol("Tanya status", () => chatWA(`Halo ${CONFIG.namaToko}, bagaimana status pesanan ${r.kode}?`), "polos"));
+    d.append(tombol("Hapus", () => {
+      tulis("riwayat", daftarAman("riwayat").filter((x) => !(x.kode === r.kode && x.waktu === r.waktu)));
+      tampilRiwayat();
+    }, "polos"));
     return d;
   });
   $("isiLama").replaceChildren(...kartu, tombol("Hapus riwayat", () => {
@@ -406,7 +431,7 @@ $("cari").onchange = () => {
   const t = $("cari").value.trim();
   if (t.length < 2 || nomorDicari()) return;
   tulis("cariLama", [t, ...daftarAman("cariLama").filter((x) => x !== t)].slice(0, 4));
-  tampilCariLama();
+  setTimeout(tampilCariLama, 300); // ditunda supaya tombol yang sedang diketuk tidak bergeser
 };
 $("urut").onchange = $("tersedia").onchange = tampil;
 $("bentuk").onclick = () => { tulis("bentuk", baca("bentuk", "kisi") === "kisi" ? "daftar" : "kisi"); tampil(); };
@@ -449,9 +474,21 @@ if (sisaFlash() > 0) {
   jalan();
   setInterval(jalan, 1000);
 }
-$("chat").onclick = () => {
-  location.href = `https://wa.me/${CONFIG.nomorWA}?text=${encodeURIComponent(`Halo ${CONFIG.namaToko}, saya mau tanya.`)}`;
+function chatWA(teks) {
+  location.href = `https://wa.me/${CONFIG.nomorWA}?text=${encodeURIComponent(teks)}`;
+}
+$("chat").onclick = () => chatWA(`Halo ${CONFIG.namaToko}, saya mau tanya.`);
+$("salinRingkas").onclick = () => {
+  if (!keranjang.length) return toast("Pesanan masih kosong");
+  salinTeks(keranjang.map((p) => `${p.nama} - ${rupiah(p.harga)}${p.isian ? " (" + p.isian + ")" : ""}`).join("\n") + `\nTotal: ${rupiah(total())}`, "Ringkasan tersalin");
 };
+const jam = new Date().getHours();
+$("sapaan").textContent = `Selamat ${jam < 11 ? "pagi" : jam < 15 ? "siang" : jam < 19 ? "sore" : "malam"} 👋`;
+$("panduan").hidden = baca("panduan", false);
+$("mengerti").onclick = () => { tulis("panduan", true); $("panduan").hidden = true; };
+$("hemat").checked = !!baca("hemat", false);
+$("hemat").onchange = () => { tulis("hemat", $("hemat").checked); tampil(); };
+$("rentang").onchange = tampil;
 $("bagikan").onclick = () => bagi(CONFIG.namaToko, location.origin + location.pathname);
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
